@@ -118,43 +118,56 @@ export default function DashboardHome() {
   const nextDue = dueFollowups[0];
 
   return (
-    <section className="subpage calm-home">
-      <div className="calm-header">
-        <div>
+    <section className="subpage home-bento-page">
+      <div className="bento-grid home-bento-grid">
+        {/* Hero Greeting Bento (Span 4, Deep Pine) */}
+        <article className="bento-tile bento-span-4 bento-pine home-hero-tile">
+          <span className="bento-label bento-label-light">TODAY’S FOCUS</span>
           <h1>
-            {greeting}, {displayName}.
+            {greeting}, <em>{displayName}.</em>
           </h1>
           <p>
-            A calm view of your job search—focus on what actually needs your
-            attention today.
+            {dueFollowups.length > 0
+              ? `You have ${dueFollowups.length} follow-up${dueFollowups.length === 1 ? "" : "s"} ready to send today.`
+              : interviewApps.length > 0
+                ? `You have ${interviewApps.length} active interview${interviewApps.length === 1 ? "" : "s"} in progress.`
+                : "Your workspace is calm and clear—add a role or forward a job email to begin."}
           </p>
+          <div className="home-hero-actions">
+            <QuickAddTrigger className="ivory-button">
+              <Plus size={15} /> Add application
+            </QuickAddTrigger>
+            <Link href="/dashboard/settings" className="pine-ghost-link">
+              Email forwarding <ArrowRight size={14} />
+            </Link>
+          </div>
+        </article>
+
+        {/* Stacked Metric Bento (Span 2) */}
+        <div className="bento-span-2 home-stat-stack">
+          <Link href="/dashboard/applications" className="bento-stat-tile">
+            <span>Active roles</span>
+            <strong>{loading ? "—" : activeCount}</strong>
+          </Link>
+          <Link href="/dashboard/prep" className="bento-stat-tile bento-stat-sage">
+            <span>Interviews</span>
+            <strong>{loading ? "—" : interviewApps.length}</strong>
+          </Link>
+          <Link
+            href="/dashboard/followups"
+            className="bento-stat-tile bento-stat-terra"
+          >
+            <span>Follow-ups due</span>
+            <strong>{loading ? "—" : dueFollowups.length}</strong>
+          </Link>
         </div>
-        <QuickAddTrigger className="primary-button calm-add-btn">
-          <Plus size={16} /> Add application
-        </QuickAddTrigger>
-      </div>
 
-      <div className="calm-summary">
-        <Link href="/dashboard/applications" className="calm-metric">
-          <span>Active roles</span>
-          <strong>{loading ? "—" : activeCount}</strong>
-        </Link>
-        <Link href="/dashboard/prep" className="calm-metric calm-metric-accent">
-          <span>Interviews</span>
-          <strong>{loading ? "—" : interviewApps.length}</strong>
-        </Link>
-        <Link href="/dashboard/followups" className="calm-metric">
-          <span>Follow-ups due</span>
-          <strong>{loading ? "—" : dueFollowups.length}</strong>
-        </Link>
-      </div>
-
-      <div className="calm-grid">
-        <section className="calm-card">
+        {/* Recent Roles Bento (Span 4, Crisp White) */}
+        <section className="bento-tile bento-span-4 bento-white">
           <div className="calm-card-head">
             <div>
               <h2>Recent roles</h2>
-              <p>Your latest applications at a glance.</p>
+              <p>Your latest tracked applications.</p>
             </div>
             <Link href="/dashboard/applications" className="calm-link">
               View all <ArrowRight size={14} />
@@ -194,26 +207,27 @@ export default function DashboardHome() {
           )}
         </section>
 
-        <aside className="calm-card calm-focus-card">
-          <h2>Up next</h2>
+        {/* Up Next Bento (Span 2, Warm Sand) */}
+        <aside className="bento-tile bento-span-2 bento-sand home-next-tile">
+          <span className="bento-label">UP NEXT</span>
           {nextDue?.applications ? (
             <div className="calm-focus-box">
-              <span className="calm-focus-icon">
+              <span className="bento-icon bento-icon-terra">
                 <FollowupPulseIcon size={20} />
               </span>
               <h3>Follow up with {nextDue.applications.company_name}</h3>
               <p>
                 It’s been 14 days since you applied for{" "}
-                <b>{nextDue.applications.job_role}</b>. A short check-in note
-                keeps your name top of mind.
+                <b>{nextDue.applications.job_role}</b>. A brief note keeps your
+                name top of mind.
               </p>
               <Link href="/dashboard/followups" className="primary-button calm-focus-cta">
-                Open follow-ups <ArrowRight size={15} />
+                Open follow-ups <ArrowRight size={14} />
               </Link>
             </div>
           ) : nextInterview ? (
             <div className="calm-focus-box">
-              <span className="calm-focus-icon calm-focus-green">
+              <span className="bento-icon bento-icon-sage">
                 <InterviewGuideIcon size={20} />
               </span>
               <h3>Prepare for {nextInterview.company_name}</h3>
@@ -222,35 +236,35 @@ export default function DashboardHome() {
                 questions, and checklist are ready.
               </p>
               <Link href="/dashboard/prep" className="primary-button calm-focus-cta">
-                Open interview prep <ArrowRight size={15} />
+                Open interview prep <ArrowRight size={14} />
               </Link>
             </div>
           ) : apps.length === 0 ? (
             <div className="calm-focus-box">
-              <span className="calm-focus-icon">
+              <span className="bento-icon bento-icon-pine">
                 <EmailForwardIcon size={20} />
               </span>
               <h3>Connect automatic forwarding</h3>
               <p>
-                Forward job emails from Gmail or Yahoo to your personal Apply
-                Radar address so every application updates itself.
+                Forward job emails from Gmail or Yahoo to your personal address
+                so every application tracks itself.
               </p>
               <Link href="/dashboard/settings" className="primary-button calm-focus-cta">
-                Set up email forwarding <ArrowRight size={15} />
+                Set up forwarding <ArrowRight size={14} />
               </Link>
             </div>
           ) : (
             <div className="calm-focus-box">
-              <span className="calm-focus-icon calm-focus-green">
+              <span className="bento-icon bento-icon-sage">
                 <Check size={20} />
               </span>
               <h3>You’re all caught up</h3>
               <p>
-                No follow-ups are overdue right now. We’ll nudge you
-                automatically when a role hits 14 days without a reply.
+                No follow-ups are due today. We’ll remind you automatically once
+                a role hits 14 days without a reply.
               </p>
               <Link href="/dashboard/prep" className="secondary-button calm-focus-cta">
-                Browse interview prep <ArrowRight size={15} />
+                Browse interview prep <ArrowRight size={14} />
               </Link>
             </div>
           )}

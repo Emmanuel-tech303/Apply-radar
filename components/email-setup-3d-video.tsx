@@ -144,7 +144,7 @@ export function EmailSetup3DVideo({
         )
         .to(".s1-copy-btn", {
           scale: 0.92,
-          backgroundColor: "#6366f1",
+          backgroundColor: "#C85A32",
           color: "#ffffff",
           duration: 0.22,
           delay: 0.45,
@@ -189,7 +189,7 @@ export function EmailSetup3DVideo({
         )
         .to(".s2-next-btn", {
           scale: 1.06,
-          boxShadow: "0 0 24px rgba(99, 102, 241, 0.55)",
+          boxShadow: "0 0 24px rgba(200, 90, 50, 0.5)",
           duration: 0.35,
           delay: 0.2,
         })
