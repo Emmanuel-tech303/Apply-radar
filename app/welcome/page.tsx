@@ -9,7 +9,7 @@ import { QuickAddTrigger } from "@/app/dashboard/quick-add-trigger";
 import {
   EmailForwardIcon,
   FollowupPulseIcon,
-  InterviewSparkIcon,
+  InterviewGuideIcon,
   RadarLogoIcon,
 } from "@/components/custom-icons";
 import { EmailSetup3DVideo } from "@/components/email-setup-3d-video";
@@ -26,7 +26,7 @@ const steps = [
     body: "Your tracker groups roles by stage and schedules a 14-day follow-up reminder automatically.",
   },
   {
-    icon: InterviewSparkIcon,
+    icon: InterviewGuideIcon,
     title: "Prepare with tailored briefs",
     body: "Get role-specific interview questions, checklists, and curated resources when you need them.",
   },

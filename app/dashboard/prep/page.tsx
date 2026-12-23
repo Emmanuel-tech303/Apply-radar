@@ -15,7 +15,7 @@ import {
   generateInterviewBrief,
   type PrepStatus,
 } from "@/lib/prep-search";
-import { InterviewSparkIcon } from "@/components/custom-icons";
+import { InterviewGuideIcon } from "@/components/custom-icons";
 
 type Resource = {
   title: string;
@@ -363,7 +363,7 @@ export default function PrepPage() {
         <section className="prep-brief-card" aria-label="Role interview brief">
           <div className="prep-brief-head">
             <span className="prep-brief-icon">
-              <InterviewSparkIcon size={18} />
+              <InterviewGuideIcon size={18} />
             </span>
             <div>
               <span className="prep-brief-track">

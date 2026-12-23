@@ -72,18 +72,12 @@ export function FollowupPulseIcon({ size = 18, ...props }: IconProps) {
   );
 }
 
-export function InterviewSparkIcon({ size = 18, ...props }: IconProps) {
+export function InterviewGuideIcon({ size = 18, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M12 3.2L14.1 9.2L20.2 11.2L14.1 13.3L12 19.3L9.9 13.3L3.8 11.2L9.9 9.2L12 3.2Z"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinejoin="round"
-        fill="currentColor"
-        fillOpacity="0.16"
-      />
-      <circle cx="18.6" cy="5.4" r="1.4" fill="#72CF8B" />
+      <rect x="4" y="3.5" width="16" height="17" rx="3" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M8 9H16M8 13H13.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M8 16.5L9.6 18L12.5 15.2" stroke="#72CF8B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

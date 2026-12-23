@@ -3,7 +3,7 @@ import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import {
   EmailForwardIcon,
   FollowupPulseIcon,
-  InterviewSparkIcon,
+  InterviewGuideIcon,
   RadarLogoIcon,
 } from "@/components/custom-icons";
 import { EmailSetup3DVideo } from "@/components/email-setup-3d-video";
@@ -20,7 +20,7 @@ const highlights = [
     body: "Never let a promising role go quiet. Apply Radar schedules a calm reminder after 14 days and clears it automatically the moment you hear back.",
   },
   {
-    icon: InterviewSparkIcon,
+    icon: InterviewGuideIcon,
     title: "Role-specific interview prep",
     body: "Get tailored practice questions, a step-by-step checklist, smart questions to ask, and curated guides matched to the exact role you applied for.",
   },

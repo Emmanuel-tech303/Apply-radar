@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { RadarLogoIcon } from "@/components/custom-icons";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { SignInSchema, SignUpSchema } from "@/lib/validation";
@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -102,7 +103,33 @@ export default function LoginPage() {
       {done ? <div className="success-message"><Check size={15}/> Check your inbox to confirm your email, then come back to sign in.</div> : <form noValidate onSubmit={submit}>
         {mode === "signup" && <div className={`form-field ${fieldErrors.name ? "field-invalid" : ""}`}><label htmlFor="login-name">Your name <span className="required">*</span></label><input id="login-name" required autoComplete="name" value={name} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "login-name-error" : undefined} onChange={event => { setName(event.target.value); clearFieldError("name"); }} placeholder="Kazeem A."/>{fieldErrors.name && <span className="field-error" id="login-name-error">{fieldErrors.name}</span>}</div>}
         <div className={`form-field ${fieldErrors.email ? "field-invalid" : ""}`}><label htmlFor="login-email">Email address <span className="required">*</span></label><input id="login-email" type="email" required autoComplete="email" value={email} aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? "login-email-error" : undefined} onChange={event => { setEmail(event.target.value); clearFieldError("email"); }} placeholder="you@example.com"/>{fieldErrors.email && <span className="field-error" id="login-email-error">{fieldErrors.email}</span>}</div>
-        <div className={`form-field ${fieldErrors.password ? "field-invalid" : ""}`}><label htmlFor="login-password">Password <span className="required">*</span></label><input id="login-password" type="password" required autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? "login-password-error" : undefined} onChange={event => { setPassword(event.target.value); clearFieldError("password"); }} placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}/>{fieldErrors.password && <span className="field-error" id="login-password-error">{fieldErrors.password}</span>}</div>
+        <div className={`form-field ${fieldErrors.password ? "field-invalid" : ""}`}>
+          <label htmlFor="login-password">Password <span className="required">*</span></label>
+          <div className="password-input-wrap">
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              value={password}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+              onChange={event => { setPassword(event.target.value); clearFieldError("password"); }}
+              placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+            />
+            <button
+              type="button"
+              className="password-eye-btn"
+              onClick={() => setShowPassword(visible => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              title={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+          {fieldErrors.password && <span className="field-error" id="login-password-error">{fieldErrors.password}</span>}
+        </div>
         {error && <div className="auth-error">{error}</div>}
         <button className="primary-button auth-submit" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create your free account" : "Sign in"}<ArrowRight size={15}/></button>
       </form>}

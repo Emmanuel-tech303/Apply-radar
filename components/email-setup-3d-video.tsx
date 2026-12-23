@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { Pause, Play, RotateCcw, Sparkles } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import {
   EmailForwardIcon,
   GmailBadgeIcon,
-  InterviewSparkIcon,
+  InterviewGuideIcon,
   RadarLogoIcon,
 } from "@/components/custom-icons";
 
@@ -349,7 +349,7 @@ export function EmailSetup3DVideo({
     >
       <div className="video-3d-header">
         <div className="video-3d-kicker">
-          <Sparkles size={13} />
+          <span className="live-dot" />
           <span>3D INTERACTIVE WALKTHROUGH · 18 SEC</span>
         </div>
         <div className="video-3d-controls">
@@ -454,7 +454,7 @@ export function EmailSetup3DVideo({
             <div className="card-3d-glass">
               <div className="card-3d-top">
                 <span className="card-3d-brand">
-                  <InterviewSparkIcon size={16} /> Live Automatic Tracker
+                  <InterviewGuideIcon size={16} /> Live Automatic Tracker
                 </span>
                 <span className="card-3d-chip card-3d-chip-green">LIVE</span>
               </div>
@@ -468,7 +468,7 @@ export function EmailSetup3DVideo({
               </div>
               <div className="s4-row s4-row-sub">
                 <span className="s4-badge-pop">✓ 14-day follow-up synced</span>
-                <span className="s4-badge-pop s4-badge-green">★ Interview Prep Ready</span>
+                <span className="s4-badge-pop s4-badge-green">✓ Interview Prep Ready</span>
               </div>
             </div>
           </div>

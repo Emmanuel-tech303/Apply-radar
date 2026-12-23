@@ -7,7 +7,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import {
   EmailForwardIcon,
   FollowupPulseIcon,
-  InterviewSparkIcon,
+  InterviewGuideIcon,
 } from "@/components/custom-icons";
 import { QuickAddTrigger } from "./quick-add-trigger";
 
@@ -214,7 +214,7 @@ export default function DashboardHome() {
           ) : nextInterview ? (
             <div className="calm-focus-box">
               <span className="calm-focus-icon calm-focus-green">
-                <InterviewSparkIcon size={20} />
+                <InterviewGuideIcon size={20} />
               </span>
               <h3>Prepare for {nextInterview.company_name}</h3>
               <p>

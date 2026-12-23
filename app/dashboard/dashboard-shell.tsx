@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { RadarLogoIcon } from "@/components/custom-icons";
+import { WorkspaceBreadcrumb } from "./breadcrumb";
 import { QuickAddModal } from "./quick-add-modal";
 import { QuickAddTrigger } from "./quick-add-trigger";
 
@@ -225,7 +226,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           >
             <Menu size={19} />
           </button>
-          <span className="topbar-title">{pageTitle}</span>
+          <WorkspaceBreadcrumb current={pageTitle} />
           <div className="topbar-actions">
             <Link
               className="avatar avatar-top"
