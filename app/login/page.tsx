@@ -24,7 +24,7 @@ export default function LoginPage() {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setFieldErrors({});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type SubmitEvent } from "react";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -179,7 +179,7 @@ export default function ApplicationsPage() {
     });
   }
 
-  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+  async function saveEdit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editing) return;
     setEditErrors({});

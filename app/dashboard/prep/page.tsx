@@ -167,7 +167,7 @@ export default function PrepPage() {
     });
   }, []);
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const selected = applications.find((item) => item.id === selectedId);
     const matchesSavedRole =
