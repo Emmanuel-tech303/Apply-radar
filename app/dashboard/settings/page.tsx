@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, ExternalLink, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, Mail, ShieldCheck, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import {
   EmailForwardIcon,
@@ -11,10 +10,20 @@ import {
 } from "@/components/custom-icons";
 import { EmailSetup3DVideo } from "@/components/email-setup-3d-video";
 
+type LinkedEmail = {
+  id: string;
+  email_address: string;
+  is_verified: boolean;
+};
+
 export default function SettingsPage() {
   const [copied, setCopied] = useState(false);
   const [provider, setProvider] = useState<"gmail" | "yahoo" | null>(null);
   const [alias, setAlias] = useState("");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [linkedEmails, setLinkedEmails] = useState<LinkedEmail[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [verificationLink, setVerificationLink] = useState("");
 
@@ -24,22 +33,31 @@ export default function SettingsPage() {
     let active = true;
     let timer: number | undefined;
     void client.auth.getSession().then(async ({ data }) => {
-      const userId = data.session?.user.id;
-      if (!userId) return;
+      const user = data.session?.user;
+      if (!user) return;
+      setAccountEmail(user.email ?? "");
       const loadProfile = async () => {
-        const profile = await client
-          .from("profiles")
-          .select(
-            "assigned_alias,forwarding_verification_code,forwarding_verification_link",
-          )
-          .eq("id", userId)
-          .maybeSingle();
-        if (!active || !profile.data) return;
-        if (profile.data.assigned_alias) setAlias(profile.data.assigned_alias);
-        if (profile.data.forwarding_verification_code)
+        const [profile, linked] = await Promise.all([
+          client
+            .from("profiles")
+            .select(
+              "assigned_alias,forwarding_verification_code,forwarding_verification_link",
+            )
+            .eq("id", user.id)
+            .maybeSingle(),
+          client
+            .from("linked_emails")
+            .select("id,email_address,is_verified")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false }),
+        ]);
+        if (!active) return;
+        if (profile.data?.assigned_alias) setAlias(profile.data.assigned_alias);
+        if (profile.data?.forwarding_verification_code)
           setVerificationCode(profile.data.forwarding_verification_code);
-        if (profile.data.forwarding_verification_link)
+        if (profile.data?.forwarding_verification_link)
           setVerificationLink(profile.data.forwarding_verification_link);
+        if (linked.data) setLinkedEmails(linked.data as LinkedEmail[]);
       };
       await loadProfile();
       timer = window.setInterval(() => void loadProfile(), 5000);
@@ -57,15 +75,58 @@ export default function SettingsPage() {
     window.setTimeout(() => setCopied(false), 1600);
   }
 
+  async function toggleReminderEmail(connect: boolean, existingId?: string) {
+    const client = getSupabaseBrowserClient();
+    if (!client || !accountEmail) return;
+    setBusy(true);
+    setNotice("");
+    const { data } = await client.auth.getUser();
+    if (!data.user) {
+      setBusy(false);
+      return;
+    }
+    if (connect) {
+      const res = await client.from("linked_emails").upsert(
+        {
+          user_id: data.user.id,
+          email_address: accountEmail,
+          is_verified: true,
+        },
+        { onConflict: "user_id,email_address" },
+      );
+      if (!res.error) {
+        setNotice("Follow-up reminders enabled for your email.");
+        const linked = await client
+          .from("linked_emails")
+          .select("id,email_address,is_verified")
+          .eq("user_id", data.user.id);
+        if (linked.data) setLinkedEmails(linked.data as LinkedEmail[]);
+      }
+    } else if (existingId) {
+      const res = await client
+        .from("linked_emails")
+        .delete()
+        .eq("id", existingId)
+        .eq("user_id", data.user.id);
+      if (!res.error) {
+        setNotice("Follow-up reminder emails paused.");
+        setLinkedEmails((curr) => curr.filter((item) => item.id !== existingId));
+      }
+    }
+    setBusy(false);
+  }
+
+  const connectedReminder = linkedEmails.find(
+    (item) => item.email_address.toLowerCase() === accountEmail.toLowerCase(),
+  );
+
   return (
-    <section className="subpage">
+    <section className="subpage calm-settings">
       <div className="subpage-heading">
-        <div className="eyebrow">
-          <span className="live-dot" /> YOUR ACCOUNT
-        </div>
-        <h1>Make your inbox work for you.</h1>
+        <h1>Email &amp; automatic forwarding</h1>
         <p className="subpage-intro">
-          One simple setup. Every application tracked automatically.
+          Forward job emails to your personal address once, and Apply Radar
+          keeps every application updated for you.
         </p>
       </div>
 
@@ -74,37 +135,26 @@ export default function SettingsPage() {
       <div className="settings-grid">
         <section className="settings-card" id="forwarding">
           <div className="card-kicker">
-            <EmailForwardIcon size={15} /> YOUR PERSONAL RADAR ADDRESS
+            <EmailForwardIcon size={15} /> YOUR FORWARDING ADDRESS
           </div>
           <h2>Forward job emails here</h2>
           <p>
-            When a job email lands in your inbox, forward it to your Apply Radar
-            address. We’ll recognize the company, role, and status for you.
+            Copy this private address and add it to your email forwarding
+            settings. Only emails sent here enter your tracker.
           </p>
           <div className="alias-box">
-            <span>{alias || "Sign in to receive your forwarding address"}</span>
+            <span>{alias || "Loading your personal address…"}</span>
             <button disabled={!alias} onClick={copy}>
-              {copied ? <Check size={13} /> : <Copy size={13} />}{" "}
+              {copied ? <Check size={14} /> : <Copy size={14} />}{" "}
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          {alias ? (
-            <div className="privacy-note">
-              <ShieldCheck size={14} /> Only emails sent to your unique address
-              enter your tracker.
-            </div>
-          ) : (
-            <Link className="settings-back" href="/login">
-              Sign in to connect your account <ArrowRight size={13} />
-            </Link>
-          )}
           {verificationCode && (
             <div className="verification-code">
               <span>GOOGLE FORWARDING CODE</span>
               <strong>{verificationCode}</strong>
               <small>
-                Enter this code in your Gmail forwarding settings to finish
-                setup.
+                Enter this code in Gmail’s forwarding settings to finish setup.
               </small>
             </div>
           )}
@@ -128,12 +178,10 @@ export default function SettingsPage() {
 
         <section className="settings-card">
           <div className="card-kicker">
-            <span className="connected">
-              <i /> {alias ? "CONNECTED" : "ACCOUNT NEEDED"}
-            </span>
+            <ShieldCheck size={15} /> STEP-BY-STEP GUIDE
           </div>
           <h2>Choose your email provider</h2>
-          <p>Follow the quick guide for the inbox you use most.</p>
+          <p>Open the quick guide for the inbox you use most.</p>
           <div className="provider-list">
             <button
               disabled={!alias}
@@ -164,6 +212,7 @@ export default function SettingsPage() {
               <ArrowRight size={15} />
             </button>
           </div>
+
           {provider && (
             <div className="provider-overlay" onClick={() => setProvider(null)}>
               <section
@@ -201,7 +250,7 @@ export default function SettingsPage() {
                       <div className="step">
                         <span className="step-number">2</span>
                         <div>
-                          <strong>Add your radar address</strong>
+                          <strong>Add your forwarding address</strong>
                           <p>
                             Open <b>Forwarding and POP/IMAP</b>, choose{" "}
                             <b>Add a forwarding address</b>, and paste{" "}
@@ -215,9 +264,8 @@ export default function SettingsPage() {
                           <strong>Confirm and enable forwarding</strong>
                           <p>
                             Your confirmation link and 9-digit code will appear
-                            right here in Apply Radar. Confirm it, then create a
-                            Gmail filter for job emails (or forward all) and
-                            save changes.
+                            automatically on this page. Confirm it, then create
+                            a Gmail filter for job emails and save changes.
                           </p>
                         </div>
                       </div>
@@ -231,7 +279,7 @@ export default function SettingsPage() {
                           <p>
                             In Yahoo Mail, open <b>Settings → Mailboxes</b>.
                             Auto-forwarding requires an eligible Yahoo Mail Plus
-                            plan in your region.
+                            plan.
                           </p>
                         </div>
                       </div>
@@ -249,10 +297,7 @@ export default function SettingsPage() {
                         <span className="step-number">3</span>
                         <div>
                           <strong>Confirm your address</strong>
-                          <p>
-                            Check your Apply Radar inbox and complete Yahoo’s
-                            verification instructions.
-                          </p>
+                          <p>Complete Yahoo’s verification instructions.</p>
                         </div>
                       </div>
                     </>
@@ -278,19 +323,52 @@ export default function SettingsPage() {
 
         <section className="settings-card settings-wide">
           <div className="card-kicker">
-            <ShieldCheck size={15} /> YOUR PRIVACY, BUILT IN
+            <Mail size={15} /> REMINDER EMAILS
           </div>
-          <h2>You’re in control of your inbox</h2>
+          <h2>Where 14-day follow-up nudges are sent</h2>
           <p>
-            Apply Radar only processes messages that arrive at your personal
-            radar address. You can remove a forwarding rule whenever you want
-            from your email settings.
+            When an application has been waiting 14 days without a reply, we can
+            send a gentle reminder to your email.
           </p>
+          {notice && (
+            <div className="success-message">
+              <Check size={14} /> {notice}
+            </div>
+          )}
+          {accountEmail && (
+            <div className="linked-email-row">
+              <Mail size={16} />
+              <div>
+                <strong>{accountEmail}</strong>
+                <span>
+                  {connectedReminder
+                    ? "Reminders enabled"
+                    : "Reminders currently paused"}
+                </span>
+              </div>
+              {connectedReminder ? (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() =>
+                    void toggleReminderEmail(false, connectedReminder.id)
+                  }
+                >
+                  {busy ? "Saving…" : "Pause reminders"}
+                </button>
+              ) : (
+                <button
+                  className="primary-button"
+                  disabled={busy}
+                  onClick={() => void toggleReminderEmail(true)}
+                >
+                  {busy ? "Enabling…" : "Enable reminders"}
+                </button>
+              )}
+            </div>
+          )}
         </section>
       </div>
-      <Link className="settings-back" href="/dashboard">
-        Return to your dashboard <ArrowRight size={13} />
-      </Link>
     </section>
   );
 }

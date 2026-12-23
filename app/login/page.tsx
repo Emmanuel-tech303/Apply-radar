@@ -94,7 +94,7 @@ export default function LoginPage() {
   }
 
   return <main className="auth-page">
-    <div className="auth-top"><Link href="/dashboard" className="auth-back"><ArrowLeft size={14}/> Preview dashboard</Link><Link href="/" className="brand auth-brand"><span className="brand-mark"><RadarLogoIcon size={20}/></span><span>apply<span className="brand-light">radar</span></span></Link></div>
+    <div className="auth-top"><Link href="/" className="auth-back"><ArrowLeft size={14}/> Back to home</Link><Link href="/" className="brand auth-brand"><span className="brand-mark"><RadarLogoIcon size={20}/></span><span>apply<span className="brand-light">radar</span></span></Link></div>
     <section className="auth-card">
       <div className="auth-eyebrow"><span className="live-dot"/> YOUR NEXT CHAPTER STARTS HERE</div>
       <h1>{mode === "signup" ? "Keep your job search organized, one application at a time." : "Welcome back to your radar."}</h1>

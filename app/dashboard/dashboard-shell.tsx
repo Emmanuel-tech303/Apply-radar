@@ -4,21 +4,18 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowRight,
   BookOpen,
   BriefcaseBusiness,
-  Check,
   Clock3,
-  Inbox,
-  LayoutDashboard,
+  Home,
   LogOut,
+  Mail,
   Menu,
-  Settings,
+  Plus,
   X,
 } from "lucide-react";
-import { RadarLogoIcon } from "@/components/custom-icons";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { DashboardBreadcrumb, HomeBreadcrumb } from "./breadcrumb";
+import { RadarLogoIcon } from "@/components/custom-icons";
 import { QuickAddModal } from "./quick-add-modal";
 import { QuickAddTrigger } from "./quick-add-trigger";
 
@@ -27,18 +24,26 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [name, setName] = useState("Your account");
-  const [email, setEmail] = useState("Sign in to get started");
+  const [email, setEmail] = useState("");
   const [count, setCount] = useState(0);
-  const [signedIn, setSignedIn] = useState(false);
+  const [authState, setAuthState] = useState<"checking" | "signed_in">("checking");
   const [initials, setInitials] = useState("A");
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
-    if (!client) return;
+    if (!client) {
+      router.replace("/login");
+      return;
+    }
+    let active = true;
     void client.auth.getUser().then(async ({ data }) => {
+      if (!active) return;
       const user = data.user;
-      if (!user) return;
-      setSignedIn(true);
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+      setAuthState("signed_in");
       setEmail(user.email ?? "");
       const fallbackName =
         typeof user.user_metadata.full_name === "string"
@@ -56,6 +61,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           .select("id", { count: "exact", head: true })
           .eq("user_id", user.id),
       ]);
+      if (!active) return;
       if (profile.data?.full_name) fullName = profile.data.full_name;
       setName(fullName);
       setInitials(
@@ -68,7 +74,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       );
       setCount(applications.count ?? 0);
     });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const navLink = (
     href: string,
@@ -84,36 +93,47 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       key={label}
     >
       {icon}
-      {label}
-      {countLabel !== undefined && (
+      <span>{label}</span>
+      {countLabel !== undefined && countLabel > 0 && (
         <span className="nav-count">{countLabel}</span>
       )}
     </Link>
   );
-  const overview = pathname === "/dashboard";
-  const label =
+
+  const pageTitle =
     pathname === "/dashboard"
-      ? "Dashboard"
-      : pathname === "/dashboard/inbox"
-        ? "Inbox"
-        : pathname === "/dashboard/prep"
-          ? "Prep library"
-          : pathname === "/dashboard/applications"
-              ? "Applications"
-              : pathname === "/dashboard/followups"
-                ? "Follow-ups"
-                : "Settings";
+      ? "Home"
+      : pathname === "/dashboard/applications"
+        ? "Applications"
+        : pathname === "/dashboard/followups"
+          ? "Follow-ups"
+          : pathname === "/dashboard/prep"
+            ? "Interview Prep"
+            : "Email & Setup";
+
+  if (authState === "checking") {
+    return (
+      <main className="auth-gate-screen" aria-busy="true">
+        <span className="brand-mark">
+          <RadarLogoIcon size={22} />
+        </span>
+        <p>Opening your workspace…</p>
+      </main>
+    );
+  }
 
   return (
     <main className="app-shell">
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
-          <span className="brand-mark">
-            <RadarLogoIcon size={20} />
-          </span>
-          <span>
-            apply<span className="brand-light">radar</span>
-          </span>
+          <Link href="/dashboard" className="brand-home-link">
+            <span className="brand-mark">
+              <RadarLogoIcon size={20} />
+            </span>
+            <span>
+              apply<span className="brand-light">radar</span>
+            </span>
+          </Link>
           <button
             className="close-menu"
             aria-label="Close menu"
@@ -122,26 +142,28 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <X size={18} />
           </button>
         </div>
-        <div className="nav-label">WORKSPACE</div>
+
+        <QuickAddTrigger
+          className="primary-button sidebar-add-btn"
+          ariaLabel="Add an application"
+          onClick={() => setMobileMenu(false)}
+        >
+          <Plus size={15} /> New application
+        </QuickAddTrigger>
+
         <nav className="side-nav" aria-label="Workspace navigation">
           {navLink(
             "/dashboard",
-            "Overview",
-            <LayoutDashboard size={17} />,
-            overview,
-            count,
-          )}
-          {navLink(
-            "/dashboard/inbox",
-            "Connected inbox",
-            <Inbox size={17} />,
-            pathname === "/dashboard/inbox",
+            "Home",
+            <Home size={17} />,
+            pathname === "/dashboard",
           )}
           {navLink(
             "/dashboard/applications",
             "Applications",
             <BriefcaseBusiness size={17} />,
             pathname === "/dashboard/applications",
+            count,
           )}
           {navLink(
             "/dashboard/followups",
@@ -151,59 +173,39 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           )}
           {navLink(
             "/dashboard/prep",
-            "Prep library",
+            "Interview Prep",
             <BookOpen size={17} />,
             pathname === "/dashboard/prep",
           )}
-        </nav>
-        <div className="nav-label label-spaced">PERSONAL</div>
-        <nav className="side-nav" aria-label="Personal navigation">
           {navLink(
             "/dashboard/settings",
-            "Settings",
-            <Settings size={17} />,
-            pathname === "/dashboard/settings",
+            "Email & Setup",
+            <Mail size={17} />,
+            pathname === "/dashboard/settings" ||
+              pathname === "/dashboard/inbox",
           )}
         </nav>
+
         <div className="sidebar-bottom">
-          <div className="streak-card">
-            <div className="streak-top">
-              <span className="streak-icon">
-                <BriefcaseBusiness size={15} />
-              </span>
-              <span>START WITH ONE STEP</span>
-            </div>
-            <div className="streak-text">
-              Add a role you’re interested in. Your tracker will take it from
-              there.
-            </div>
-            <QuickAddTrigger className="streak-action" ariaLabel="Add an application" onClick={() => setMobileMenu(false)}>Add an application <ArrowRight size={12}/></QuickAddTrigger>
-          </div>
           <div className="profile-row">
             <div className="avatar avatar-large">{initials}</div>
             <div className="profile-info">
-              <strong>{signedIn ? name : "Your account"}</strong>
+              <strong>{name}</strong>
               <span>{email}</span>
             </div>
-            {signedIn ? (
-              <button
-                className="profile-logout"
-                aria-label="Sign out of Apply Radar"
-                title="Sign out"
-                onClick={async () => {
-                  const client = getSupabaseBrowserClient();
-                  if (client) await client.auth.signOut();
-                  router.replace("/dashboard");
-                  router.refresh();
-                }}
-              >
-                <LogOut size={15} />
-              </button>
-            ) : (
-              <Link className="profile-login" href="/login">
-                Sign in
-              </Link>
-            )}
+            <button
+              className="profile-logout"
+              aria-label="Sign out of Apply Radar"
+              title="Sign out"
+              onClick={async () => {
+                const client = getSupabaseBrowserClient();
+                if (client) await client.auth.signOut();
+                router.replace("/");
+                router.refresh();
+              }}
+            >
+              <LogOut size={15} />
+            </button>
           </div>
         </div>
       </aside>
@@ -223,18 +225,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           >
             <Menu size={19} />
           </button>
-          {overview ? (
-            <HomeBreadcrumb current="Dashboard" />
-          ) : (
-            <DashboardBreadcrumb current={label} />
-          )}
+          <span className="topbar-title">{pageTitle}</span>
           <div className="topbar-actions">
             <Link
               className="avatar avatar-top"
-              href={signedIn ? "/dashboard/settings" : "/login"}
-              aria-label="Open account settings"
+              href="/dashboard/settings"
+              aria-label="Open email setup"
             >
-              {signedIn ? initials : <Check size={14} />}
+              {initials}
             </Link>
           </div>
         </header>
