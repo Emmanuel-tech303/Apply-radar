@@ -57,7 +57,7 @@ export function EmailForwardIcon({ size = 18, ...props }: IconProps) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <rect x="2.5" y="5" width="15.5" height="12.5" rx="2.5" stroke="currentColor" strokeWidth="1.75" />
       <path d="M3.5 6.8L10.25 11.6L17 6.8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M14.5 15.5H21.2M18.6 12.8L21.5 15.5L18.6 18.2" stroke="#EE8279" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.5 15.5H21.2M18.6 12.8L21.5 15.5L18.6 18.2" stroke="#818CF8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -67,7 +67,7 @@ export function FollowupPulseIcon({ size = 18, ...props }: IconProps) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.75" strokeDasharray="3 2.5" />
       <path d="M12 7.5V12L15.2 13.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="18.2" cy="5.8" r="2.2" fill="#EE8279" />
+      <circle cx="18.2" cy="5.8" r="2.2" fill="#818CF8" />
     </svg>
   );
 }
@@ -77,7 +77,7 @@ export function InterviewGuideIcon({ size = 18, ...props }: IconProps) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <rect x="4" y="3.5" width="16" height="17" rx="3" stroke="currentColor" strokeWidth="1.75" />
       <path d="M8 9H16M8 13H13.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <path d="M8 16.5L9.6 18L12.5 15.2" stroke="#72CF8B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 16.5L9.6 18L12.5 15.2" stroke="#34D399" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
