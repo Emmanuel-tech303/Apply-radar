@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookOpen,
   BriefcaseBusiness,
+  Check,
   LoaderCircle,
+  MessageSquareQuote,
   Search,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import {
+  generateInterviewBrief,
+  type PrepStatus,
+} from "@/lib/prep-search";
+import { InterviewSparkIcon } from "@/components/custom-icons";
 
 type Resource = {
   title: string;
@@ -58,6 +65,7 @@ const isResourceList = (value: unknown): value is Resource[] =>
 export default function PrepPage() {
   const [role, setRole] = useState("");
   const [company, setCompany] = useState("");
+  const [mode, setMode] = useState<PrepStatus>("interview");
   const [applications, setApplications] = useState<SavedApplication[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [resources, setResources] = useState<Resource[]>([]);
@@ -65,12 +73,13 @@ export default function PrepPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [roleError, setRoleError] = useState("");
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
 
   async function loadResources(
     jobRole: string,
     employer: string,
     applicationId?: string,
-    status = "interview",
+    status: PrepStatus = "interview",
   ) {
     const cleanRole = jobRole.trim();
     if (cleanRole.length < 2) {
@@ -83,8 +92,11 @@ export default function PrepPage() {
     setResources([]);
     try {
       const client = getSupabaseBrowserClient();
-      const { data: auth } = await client?.auth.getSession() ?? { data: { session: null } };
-      if (!auth.session) throw new Error("Sign in to search preparation resources.");
+      const { data: auth } = (await client?.auth.getSession()) ?? {
+        data: { session: null },
+      };
+      if (!auth.session)
+        throw new Error("Sign in to search preparation resources.");
       const response = await fetch(
         `/api/prep/search?role=${encodeURIComponent(cleanRole)}&company=${encodeURIComponent(employer.trim())}&status=${status}`,
         { headers: { Authorization: `Bearer ${auth.session.access_token}` } },
@@ -99,11 +111,13 @@ export default function PrepPage() {
         throw new Error(payload.error ?? "Could not find resources right now.");
       const found = payload.resources ?? [];
       if (!found.length)
-        throw new Error(payload.message ?? "No matching resources were found. Try again in a moment.");
+        throw new Error(
+          payload.message ??
+            "No matching resources were found. Try again in a moment.",
+        );
       setResources(found);
       setSearchedRole(payload.role ?? cleanRole);
       if (applicationId) {
-        const client = getSupabaseBrowserClient();
         const saved = await client
           ?.from("applications")
           .update({ prep_resources: found })
@@ -146,13 +160,14 @@ export default function PrepPage() {
       if (!result.data?.length) return;
       const saved = result.data as SavedApplication[];
       setApplications(saved);
-      // An active interview is the most urgent prep context. Otherwise, keep
-      // the library useful by defaulting to the user's most recently updated role.
       const focus =
         saved.find((item) => item.status === "interview") ?? saved[0];
+      const nextMode: PrepStatus =
+        focus.status === "rejected" ? "rejected" : "interview";
       setSelectedId(focus.id);
       setRole(focus.job_role);
       setCompany(focus.company_name);
+      setMode(nextMode);
       if (isResourceList(focus.prep_resources)) {
         setResources(focus.prep_resources);
         setSearchedRole(focus.job_role);
@@ -161,7 +176,7 @@ export default function PrepPage() {
           focus.job_role,
           focus.company_name,
           focus.id,
-          focus.status,
+          nextMode,
         );
       }
     });
@@ -178,14 +193,18 @@ export default function PrepPage() {
       role,
       company,
       matchesSavedRole ? selected.id : undefined,
-      matchesSavedRole ? selected.status : "interview",
+      mode,
     );
   }
 
   function chooseApplication(application: SavedApplication) {
+    const nextMode: PrepStatus =
+      application.status === "rejected" ? "rejected" : "interview";
     setSelectedId(application.id);
     setRole(application.job_role);
     setCompany(application.company_name);
+    setMode(nextMode);
+    setCheckedSteps({});
     if (isResourceList(application.prep_resources)) {
       setResources(application.prep_resources);
       setSearchedRole(application.job_role);
@@ -195,19 +214,35 @@ export default function PrepPage() {
         application.job_role,
         application.company_name,
         application.id,
-        application.status,
+        nextMode,
       );
     }
   }
 
-  const selectedApplication = applications.find(
-    (item) =>
-      item.id === selectedId &&
-      item.job_role === role &&
-      item.company_name === company,
+  function switchMode(nextMode: PrepStatus) {
+    setMode(nextMode);
+    setCheckedSteps({});
+    if (role.trim().length >= 2) {
+      const selected = applications.find(
+        (item) =>
+          item.id === selectedId &&
+          item.job_role === role &&
+          item.company_name === company,
+      );
+      void loadResources(role, company, selected?.id, nextMode);
+    }
+  }
+
+  const activeRole = (searchedRole || role).trim();
+  const brief = useMemo(
+    () =>
+      activeRole.length >= 2
+        ? generateInterviewBrief(activeRole, company, mode)
+        : null,
+    [activeRole, company, mode],
   );
-  const isInterview = selectedApplication?.status === "interview";
-  const isRejected = selectedApplication?.status === "rejected";
+
+  const isRejected = mode === "rejected";
   const categories = isRejected ? rejectionCategories : interviewCategories;
 
   return (
@@ -217,24 +252,44 @@ export default function PrepPage() {
           <span className="live-dot" /> PREP FOR YOUR NEXT STEP
         </div>
         <h1>
-          {isInterview
-            ? "Your interview prep is ready."
-            : isRejected
-              ? "Turn this into your next step."
-              : "Prepare for your role."}
+          {isRejected
+            ? "Turn this into your next step."
+            : "Your role-specific interview prep."}
         </h1>
         <p className="subpage-intro">
-          {isInterview
-            ? `Your ${role} application at ${company} is at interview stage. Role specific resources are saved with your application.`
-            : isRejected
-              ? `Use this ${role} outcome as useful signal. Review your materials, build the skills for the role, and learn from others who interviewed at ${company}.`
-              : "Resources follow your saved applications. When an application moves to interview, its tailored prep is brought to the top automatically."}
+          {isRejected
+            ? `Review what happened, sharpen your strongest stories, and build targeted skills for your next ${activeRole || "role"} interview.`
+            : "Get tailored practice questions, smart questions to ask interviewers, a prep checklist, and curated role resources."}
         </p>
       </div>
+
       <form className="prep-search-card" noValidate onSubmit={submit}>
-        <div className="card-kicker">
-          <BriefcaseBusiness size={15} /> YOUR PERSONAL PREP LIST
+        <div className="prep-card-top">
+          <div className="card-kicker">
+            <BriefcaseBusiness size={15} /> YOUR PERSONAL PREP LIST
+          </div>
+          <div className="prep-mode-toggle" role="tablist" aria-label="Preparation mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "interview"}
+              className={mode === "interview" ? "active" : ""}
+              onClick={() => switchMode("interview")}
+            >
+              Interview prep
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "rejected"}
+              className={mode === "rejected" ? "active" : ""}
+              onClick={() => switchMode("rejected")}
+            >
+              Rejection recovery
+            </button>
+          </div>
         </div>
+
         <label className="prep-search-label" htmlFor="prep-role">
           Job title
         </label>
@@ -246,11 +301,16 @@ export default function PrepPage() {
               value={role}
               aria-invalid={Boolean(roleError)}
               aria-describedby="prep-role-error"
-              onChange={(event) => { setRole(event.target.value); setRoleError(""); }}
+              onChange={(event) => {
+                setRole(event.target.value);
+                setRoleError("");
+              }}
               placeholder="e.g. Junior Frontend Developer"
               maxLength={120}
             />
-            <output id="prep-role-error" className="field-error">{roleError}</output>
+            <output id="prep-role-error" className="field-error">
+              {roleError}
+            </output>
           </div>
           <input
             aria-label="Company (optional)"
@@ -298,10 +358,81 @@ export default function PrepPage() {
           </p>
         )}
       </form>
+
+      {brief && (
+        <section className="prep-brief-card" aria-label="Role interview brief">
+          <div className="prep-brief-head">
+            <span className="prep-brief-icon">
+              <InterviewSparkIcon size={18} />
+            </span>
+            <div>
+              <span className="prep-brief-track">
+                {brief.trackLabel.toUpperCase()} ·{" "}
+                {isRejected ? "RECOVERY PLAN" : "INTERVIEW BRIEF"}
+              </span>
+              <h2>{brief.focusSummary}</h2>
+            </div>
+          </div>
+
+          <div className="prep-brief-grid">
+            <div className="prep-brief-panel">
+              <h3>
+                <MessageSquareQuote size={14} /> High-signal questions to
+                practice
+              </h3>
+              <ol className="prep-question-list">
+                {brief.practiceQuestions.map((question, idx) => (
+                  <li key={idx}>{question}</li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="prep-brief-side">
+              <div className="prep-brief-panel">
+                <h3>Action checklist</h3>
+                <div className="prep-checklist">
+                  {brief.actionChecklist.map((step, idx) => {
+                    const key = `${mode}-${idx}`;
+                    const done = Boolean(checkedSteps[key]);
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        className={`prep-check-row ${done ? "checked" : ""}`}
+                        onClick={() =>
+                          setCheckedSteps((curr) => ({
+                            ...curr,
+                            [key]: !curr[key],
+                          }))
+                        }
+                      >
+                        <span className="prep-checkbox">
+                          {done && <Check size={11} />}
+                        </span>
+                        <span>{step}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="prep-brief-panel">
+                <h3>Smart questions to ask</h3>
+                <ul className="prep-ask-list">
+                  {brief.questionsToAsk.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="prep-section-label">
         <BookOpen size={14} />
         {searchedRole
-          ? `PREP FOR ${searchedRole.toUpperCase()}`
+          ? `CURATED & LIVE RESOURCES FOR ${searchedRole.toUpperCase()}`
           : "YOUR PREP RESOURCES"}
       </div>
       {loading ? (
@@ -330,7 +461,11 @@ export default function PrepPage() {
                       </span>
                       <h3>{resource.title}</h3>
                       <p>{resource.description}</p>
-                      {resource.rankReason && <span className="resource-rank">{resource.rankReason}</span>}
+                      {resource.rankReason && (
+                        <span className="resource-rank">
+                          {resource.rankReason}
+                        </span>
+                      )}
                       <a
                         href={resource.url}
                         target="_blank"
@@ -354,31 +489,11 @@ export default function PrepPage() {
           </p>
         </div>
       )}
-      {isRejected && (
-        <section className="rejection-reflection">
-          <div>
-            <strong>Take one useful lesson forward</strong>
-            <span>
-              A rejection is an outcome, not a measure of your potential.
-            </span>
-          </div>
-          <ul>
-            <li>Write down one part of the process that felt strong.</li>
-            <li>
-              Choose one skill or story to sharpen before the next interview.
-            </li>
-            <li>
-              If appropriate, ask the recruiter for one specific piece of
-              feedback.
-            </li>
-          </ul>
-        </section>
-      )}
       <div className="prep-encouragement">
         <BookOpen size={16} />
         <span>
-          These resources are saved to the selected application. Open each
-          source to confirm it matches what you need to practice.
+          These resources are saved to the selected application. Combine the
+          practice brief above with the curated guides to rehearse out loud.
         </span>
       </div>
     </section>

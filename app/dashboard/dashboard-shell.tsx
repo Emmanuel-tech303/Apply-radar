@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   ArrowRight,
   BookOpen,
   BriefcaseBusiness,
@@ -17,6 +16,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
+import { RadarLogoIcon } from "@/components/custom-icons";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { DashboardBreadcrumb, HomeBreadcrumb } from "./breadcrumb";
 import { QuickAddModal } from "./quick-add-modal";
@@ -109,7 +109,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <span className="brand-mark">
-            <Activity size={18} strokeWidth={2.5} />
+            <RadarLogoIcon size={20} />
           </span>
           <span>
             apply<span className="brand-light">radar</span>

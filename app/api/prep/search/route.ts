@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findPrepResources, type PrepStatus } from "@/lib/prep-search";
+import {
+  findPrepResources,
+  generateInterviewBrief,
+  sanitizeCompanyName,
+  type PrepStatus,
+} from "@/lib/prep-search";
 
 const SearchQuery = z.string().trim().min(2).max(120);
 const CompanyQuery = z.string().trim().max(80).optional().default("");
@@ -27,12 +32,22 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Enter a valid job title and company." }, { status: 400 });
   }
   const status: PrepStatus = params.get("status") === "rejected" ? "rejected" : "interview";
-  const resources = await findPrepResources(parsedRole.data, parsedCompany.data, status, process.env.YOUTUBE_API_KEY);
+  const cleanCompany = sanitizeCompanyName(parsedCompany.data);
+  const brief = generateInterviewBrief(parsedRole.data, cleanCompany, status);
+  const resources = await findPrepResources(
+    parsedRole.data,
+    cleanCompany,
+    status,
+    process.env.YOUTUBE_API_KEY,
+  );
   return NextResponse.json({
     role: parsedRole.data,
-    company: parsedCompany.data || null,
+    company: cleanCompany || null,
     status,
-    rankedBy: process.env.YOUTUBE_API_KEY ? "video views and book review signals" : "search relevance and available book ratings",
+    brief,
+    rankedBy: process.env.YOUTUBE_API_KEY
+      ? "video views, book review signals, and curated role guides"
+      : "search relevance, book ratings, and curated role guides",
     resources,
     message: resources.length ? undefined : "No matching resources were found right now. Try again in a moment.",
   });

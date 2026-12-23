@@ -19,21 +19,42 @@ const companyPatterns = [
   /\b([A-Z][\w&.' -]{1,36})\s+(?:team|careers|recruiting)\b/i,
 ];
 
-export function parseJobEmail(subject: string, body: string): ParsedJobEmail {
-  const combined = `${subject ?? ""}\n${body ?? ""}`.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-  const status = stagePatterns.find(([, pattern]) => pattern.test(combined))?.[0] ?? "applied";
-  const rolePattern = /\b(?:for|as)\s+(?:the\s+)?(?:(?:role|position)\s+of\s+)?([A-Z][\w+.#/& -]{2,70}?)(?=\s+(?:at|with|for|from|starting|beginning|on|in)\b|[.,;!?\n]|$)|\b(?:role|position|job title)\s*[:\-]\s*([A-Z][\w+.#/& -]{2,70}?)(?=[.,;!?\n]|$)/i;
-  const roleMatch = combined.match(rolePattern);
-  const jobRole = (roleMatch?.[1] ?? roleMatch?.[2])?.trim().replace(/\s+/g, " ") ?? "General application";
+const rolePatterns = [
+  /\b(?:role|position)\s+of\s+([A-Z][\w+.#/& -]{2,70}?)(?=\s+(?:at|with|for|from|starting|beginning|on|in)\b|[.,;!?\n]|$)/,
+  /\b(?:role|position|job title)\s*[:\-]\s*([A-Z][\w+.#/& -]{2,70}?)(?=[.,;!?\n]|$)/i,
+  /\b(?:for|as)\s+(?:the\s+)?([A-Z][\w+.#/& -]{2,70}?)(?=\s+(?:at|with|for|from|starting|beginning|on|in)\b|[.,;!?\n]|$)/,
+];
 
-  let companyName = "Unknown Company";
-  for (const pattern of companyPatterns) {
-    const match = combined.match(pattern);
-    const candidate = match?.[1]?.trim().replace(/\s+(?:team|careers)$/i, "").replace(/[.' -]+$/, "");
-    if (candidate && candidate.length > 1 && !/^(our|the|your|a|an)$/i.test(candidate)) {
-      companyName = candidate;
+const ignoredRoles = /^(your\s+(?:interest|application|time)|applying|a\s+screening\s+call|you\b|our\b|the\b)/i;
+
+export function parseJobEmail(subject: string, body: string): ParsedJobEmail {
+  const cleanSubject = (subject ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const cleanBody = (body ?? "").replace(/<[^>]*>/g, " ").replace(/[ \t]+/g, " ").replace(/\r?\n+/g, "\n").trim();
+  const combined = [cleanSubject, cleanBody].filter(Boolean).join("\n");
+  const status = stagePatterns.find(([, pattern]) => pattern.test(combined))?.[0] ?? "applied";
+
+  let jobRole = "General application";
+  for (const pattern of rolePatterns) {
+    const match = cleanSubject.match(pattern) ?? cleanBody.match(pattern);
+    const candidate = match?.[1]?.trim().replace(/\s+/g, " ");
+    if (candidate && !ignoredRoles.test(candidate)) {
+      jobRole = candidate;
       break;
     }
+  }
+
+  let companyName = "Unknown Company";
+  for (const text of [cleanSubject, cleanBody]) {
+    if (!text) continue;
+    for (const pattern of companyPatterns) {
+      const match = text.match(pattern);
+      const candidate = match?.[1]?.trim().replace(/\s+(?:team|careers)$/i, "").replace(/[.' -]+$/, "");
+      if (candidate && candidate.length > 1 && !/^(our|the|your|a|an)$/i.test(candidate)) {
+        companyName = candidate;
+        break;
+      }
+    }
+    if (companyName !== "Unknown Company") break;
   }
   return { companyName, jobRole, status };
 }

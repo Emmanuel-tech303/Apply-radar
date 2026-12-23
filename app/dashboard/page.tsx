@@ -8,7 +8,6 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   Check,
-  Clock3,
   Copy,
   FileText,
   Inbox,
@@ -18,6 +17,11 @@ import {
   Target,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import {
+  EmailForwardIcon,
+  FollowupPulseIcon,
+  InterviewSparkIcon,
+} from "@/components/custom-icons";
 import { QuickAddTrigger } from "./quick-add-trigger";
 
 type Status = "applied" | "interview" | "offer" | "rejected";
@@ -491,7 +495,7 @@ export default function Dashboard() {
           <section className="followup-card" id="followups">
             <div className="followup-heading">
               <span className="followup-icon">
-                <Clock3 size={16} />
+                <FollowupPulseIcon size={17} />
               </span>
               <span>FOLLOW-UP REMINDERS</span>
             </div>
@@ -546,7 +550,7 @@ export default function Dashboard() {
               <div>
                 <span className="mini-label">YOUR RADAR ADDRESS</span>
                 <div className="email-icon">
-                  <Send size={17} />
+                  <EmailForwardIcon size={18} />
                 </div>
               </div>
               <span className="connected">
@@ -577,7 +581,7 @@ export default function Dashboard() {
       </div>
       <section className="prep-banner">
         <div className="prep-symbol">
-          <Target size={19} />
+          <InterviewSparkIcon size={20} />
         </div>
         <div className="prep-copy">
           <span>YOUR NEXT MOVE</span>
