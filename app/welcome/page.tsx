@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BriefcaseBusiness } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Play, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { QuickAddModal } from "@/app/dashboard/quick-add-modal";
 import { QuickAddTrigger } from "@/app/dashboard/quick-add-trigger";
@@ -35,6 +35,7 @@ const steps = [
 export default function WelcomePage() {
   const [name, setName] = useState("");
   const [alias, setAlias] = useState("");
+  const [showVideo, setShowVideo] = useState(false);
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
@@ -68,9 +69,7 @@ export default function WelcomePage() {
           <span className="live-dot" /> YOUR JOB SEARCH, IN FOCUS
         </div>
         <h1>{name ? `Welcome, ${name}.` : "Welcome to Apply Radar."}</h1>
-        <p>Here’s how to connect your inbox and track every role automatically.</p>
-
-        <EmailSetup3DVideo alias={alias} compact />
+        <p>Here’s how to get started—take it one step at a time.</p>
 
         <div className="welcome-steps">
           {steps.map((step, index) => (
@@ -86,11 +85,40 @@ export default function WelcomePage() {
             </article>
           ))}
         </div>
+
+        <div className="welcome-explainer-bar">
+          <div>
+            <strong>Want to see email forwarding in action?</strong>
+            <span>Watch our optional 42-second narrated walkthrough.</span>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setShowVideo((open) => !open)}
+            aria-expanded={showVideo}
+          >
+            {showVideo ? (
+              <>
+                <X size={14} /> Hide video
+              </>
+            ) : (
+              <>
+                <Play size={14} /> Watch explainer
+              </>
+            )}
+          </button>
+        </div>
+
+        {showVideo && <EmailSetup3DVideo alias={alias} compact autoStart />}
+
         <div className="welcome-actions">
           <QuickAddTrigger className="primary-button">
             Add your first application <ArrowRight size={15} />
           </QuickAddTrigger>
-          <Link className="secondary-button welcome-connect-btn" href="/dashboard/settings#forwarding">
+          <Link
+            className="secondary-button welcome-connect-btn"
+            href="/dashboard/settings#forwarding"
+          >
             <EmailForwardIcon size={15} /> Connect email
           </Link>
           <Link className="welcome-secondary" href="/dashboard">

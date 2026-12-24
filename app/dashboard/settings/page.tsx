@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, ExternalLink, Mail, ShieldCheck, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Mail,
+  Play,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import {
   EmailForwardIcon,
@@ -19,6 +28,7 @@ type LinkedEmail = {
 export default function SettingsPage() {
   const [copied, setCopied] = useState(false);
   const [provider, setProvider] = useState<"gmail" | "yahoo" | null>(null);
+  const [showVideo, setShowVideo] = useState(false);
   const [alias, setAlias] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
   const [linkedEmails, setLinkedEmails] = useState<LinkedEmail[]>([]);
@@ -125,22 +135,21 @@ export default function SettingsPage() {
       <div className="subpage-heading">
         <h1>Email &amp; automatic forwarding</h1>
         <p className="subpage-intro">
-          Forward job emails to your personal address once, and Apply Radar
-          keeps every application updated for you.
+          Follow the 3-step guide below to connect your inbox—or watch the short
+          narrated walkthrough if you prefer a visual tour.
         </p>
       </div>
 
-      <EmailSetup3DVideo alias={alias} />
-
+      {/* 1. Clear Written Quick-Connect Guide + Forwarding Address FIRST */}
       <div className="settings-grid">
         <section className="settings-card" id="forwarding">
           <div className="card-kicker">
-            <EmailForwardIcon size={15} /> YOUR FORWARDING ADDRESS
+            <EmailForwardIcon size={15} /> STEP 1 · COPY YOUR ADDRESS
           </div>
-          <h2>Forward job emails here</h2>
+          <h2>Your private forwarding address</h2>
           <p>
-            Copy this private address and add it to your email forwarding
-            settings. Only emails sent here enter your tracker.
+            Copy this personal address and add it to your email forwarding
+            settings. Only messages sent here enter your tracker.
           </p>
           <div className="alias-box">
             <span>{alias || "Loading your personal address…"}</span>
@@ -178,10 +187,27 @@ export default function SettingsPage() {
 
         <section className="settings-card">
           <div className="card-kicker">
-            <ShieldCheck size={15} /> STEP-BY-STEP GUIDE
+            <ShieldCheck size={15} /> STEP 2 · CONNECT YOUR INBOX
           </div>
-          <h2>Choose your email provider</h2>
-          <p>Open the quick guide for the inbox you use most.</p>
+          <h2>Quick setup guide</h2>
+          <ol className="inline-setup-guide">
+            <li>
+              <strong>Open your email settings</strong> — In Gmail, go to{" "}
+              <em>Settings → See all settings → Forwarding and POP/IMAP</em>.
+            </li>
+            <li>
+              <strong>Add your Apply Radar address</strong> — Click{" "}
+              <em>Add a forwarding address</em>, paste the address on the left,
+              and confirm.
+            </li>
+            <li>
+              <strong>Confirm &amp; filter job mail</strong> — Your Gmail code
+              and link appear automatically on this page. Confirm it, then
+              create a filter for job keywords (<em>application, interview,
+              offer</em>) to forward only job emails.
+            </li>
+          </ol>
+
           <div className="provider-list">
             <button
               disabled={!alias}
@@ -192,7 +218,7 @@ export default function SettingsPage() {
                 <GmailBadgeIcon size={22} />
               </span>
               <span>
-                <strong>Gmail</strong>
+                <strong>Detailed Gmail steps</strong>
                 <span>Free auto-forwarding &amp; job filters</span>
               </span>
               <ArrowRight size={15} />
@@ -206,7 +232,7 @@ export default function SettingsPage() {
                 <YahooBadgeIcon size={22} />
               </span>
               <span>
-                <strong>Yahoo Mail</strong>
+                <strong>Detailed Yahoo Mail steps</strong>
                 <span>Auto-forwarding may require Mail Plus</span>
               </span>
               <ArrowRight size={15} />
@@ -321,6 +347,42 @@ export default function SettingsPage() {
           )}
         </section>
 
+        {/* 2. Optional Narrated Explainer Video — User Chooses When to Watch */}
+        <section className="settings-card settings-wide explainer-optin-card">
+          <div className="explainer-optin-head">
+            <div>
+              <div className="card-kicker">OPTIONAL VISUAL WALKTHROUGH</div>
+              <h2>Prefer to watch how it works?</h2>
+              <p>
+                Play our 42-second narrated explainer film showing every step
+                from copying your address to filtering job mail in Gmail.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={showVideo ? "secondary-button" : "primary-button"}
+              onClick={() => setShowVideo((open) => !open)}
+              aria-expanded={showVideo}
+            >
+              {showVideo ? (
+                <>
+                  <X size={15} /> Hide video
+                </>
+              ) : (
+                <>
+                  <Play size={15} /> Watch explainer video
+                </>
+              )}
+            </button>
+          </div>
+          {showVideo && (
+            <div className="explainer-optin-body">
+              <EmailSetup3DVideo alias={alias} autoStart />
+            </div>
+          )}
+        </section>
+
+        {/* 3. Reminder Email Settings */}
         <section className="settings-card settings-wide">
           <div className="card-kicker">
             <Mail size={15} /> REMINDER EMAILS

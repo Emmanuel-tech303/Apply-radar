@@ -91,9 +91,11 @@ class AmbientPad {
 export function EmailSetup3DVideo({
   alias,
   compact = false,
+  autoStart = false,
 }: {
   alias?: string;
   compact?: boolean;
+  autoStart?: boolean;
 }) {
   const displayAlias = alias || "alex+9f4c2a1b@eialkaegra.resend.app";
   const stageRef = useRef<HTMLDivElement>(null);
@@ -104,8 +106,8 @@ export function EmailSetup3DVideo({
   const ambientRef = useRef<AmbientPad | null>(null);
   const playTokenRef = useRef(0);
 
-  const [started, setStarted] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(autoStart);
+  const [playing, setPlaying] = useState(autoStart);
   const [activeScene, setActiveScene] = useState(0);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
