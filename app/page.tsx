@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Check, Lock } from "lucide-react";
+import { ArrowRight, Check, Lock, Mail } from "lucide-react";
 import {
   EmailForwardIcon,
   FollowupPulseIcon,
   InterviewGuideIcon,
   RadarLogoIcon,
 } from "@/components/custom-icons";
-import { EmailSetup3DVideo } from "@/components/email-setup-3d-video";
 
 export default function LandingPage() {
   return (
@@ -47,7 +46,7 @@ export default function LandingPage() {
               Create your free account <ArrowRight size={16} />
             </Link>
             <a href="#bento-tour" className="secondary-button landing-secondary-lg">
-              See how forwarding works
+              Explore how it works
             </a>
           </div>
         </section>
@@ -57,19 +56,52 @@ export default function LandingPage() {
           className="bento-grid landing-bento"
           aria-label="Product overview"
         >
-          {/* Bento Tile 1: Main 3D Walkthrough (Span 4, Deep Pine) */}
+          {/* Bento Tile 1: Clean Editorial Flow Preview (Span 4, Deep Pine) */}
           <article className="bento-tile bento-span-4 bento-pine">
             <div className="bento-tile-head">
               <span className="bento-label bento-label-light">
                 AUTOMATIC FORWARDING
               </span>
-              <h2>Connect Gmail or Yahoo in under a minute</h2>
+              <h2>Forward a job email. Everything else updates itself.</h2>
               <p>
-                Watch how a forwarded recruiter email turns into a tracked role
-                automatically—no browser extensions or inbox passwords.
+                Connect Gmail or Yahoo in under a minute using our guided
+                in-app walkthrough—no inbox passwords or browser extensions.
               </p>
             </div>
-            <EmailSetup3DVideo />
+            <div className="landing-flow-preview">
+              <div className="landing-flow-mail">
+                <div className="landing-flow-mail-top">
+                  <Mail size={14} />
+                  <span>recruiting@stripe.com</span>
+                </div>
+                <strong>Interview Invitation — Frontend Engineer</strong>
+                <p>
+                  “Hi Alex, we’d love to schedule a 30-minute conversation with
+                  our engineering team this week…”
+                </p>
+              </div>
+              <span className="landing-flow-arrow" aria-hidden="true">
+                <ArrowRight size={18} />
+              </span>
+              <div className="landing-flow-result">
+                <div className="landing-flow-result-top">
+                  <span className="landing-flow-logo">S</span>
+                  <div>
+                    <strong>Stripe</strong>
+                    <small>Frontend Engineer</small>
+                  </div>
+                  <span className="landing-flow-pill">Interview</span>
+                </div>
+                <div className="landing-flow-tags">
+                  <span>
+                    <Check size={12} /> Stage synced
+                  </span>
+                  <span>
+                    <Check size={12} /> Brief ready
+                  </span>
+                </div>
+              </div>
+            </div>
           </article>
 
           {/* Bento Tile 2: Privacy / Private Alias (Span 2, Warm Sand) */}
