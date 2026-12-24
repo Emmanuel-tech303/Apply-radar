@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "tts": "node generate-tts.mjs",
+    "music": "node generate-music.mjs",
     "render": "node render.mjs",
-    "build": "node generate-tts.mjs && node render.mjs"
+    "mix": "node generate-music.mjs && node mix-audio.mjs",
+    "build": "node generate-tts.mjs && node render.mjs && node generate-music.mjs && node mix-audio.mjs"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0",
