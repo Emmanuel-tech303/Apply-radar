@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type SubmitEvent } from "react";
 import {
   ArrowRight,
+  BookOpen,
   BriefcaseBusiness,
   Inbox,
   Pencil,
@@ -40,7 +42,7 @@ const labels: Record<Status, string> = {
   applied: "Applied",
   interview: "Interview",
   offer: "Offer",
-  rejected: "Closed",
+  rejected: "Gallery of Trying",
 };
 const emptyDraft: Draft = {
   company: "",
@@ -317,69 +319,130 @@ export default function ApplicationsPage() {
           {error}
         </div>
       )}
-      <div className="route-list">
+      {filter === "rejected" && !loading && (
+        <section className="gallery-banner" aria-label="Gallery of Trying">
+          <div>
+            <span className="bento-label bento-label-terra">GALLERY OF TRYING</span>
+            <h2>Every role here is proof you showed up.</h2>
+            <p>
+              Rejections aren’t dead ends—they’re reps, signal, and courage on
+              display. Pick any role below to turn it into a focused recovery
+              brief for your next round.
+            </p>
+          </div>
+          <div className="gallery-counter">
+            <strong>{filtered.length}</strong>
+            <span>{filtered.length === 1 ? "shot taken" : "shots taken"}</span>
+          </div>
+        </section>
+      )}
+      <div className={filter === "rejected" ? "gallery-grid" : "route-list"}>
         {loading ? (
           <div className="route-empty">Loading your applications…</div>
         ) : filtered.length ? (
-          filtered.map((application) => (
-            <article className="route-application" key={application.id}>
-              <div className="route-company-mark">
-                {application.company_name.charAt(0).toUpperCase()}
-              </div>
-              <div className="route-application-info">
-                <h2>{application.company_name}</h2>
-                <p>{application.job_role}</p>
-                <span>
-                  {application.source === "email" ? (
-                    <>
-                      <Inbox size={12} /> Forwarded email
-                    </>
-                  ) : (
-                    <>
-                      <BriefcaseBusiness size={12} /> Quick add
-                    </>
-                  )}{" "}
-                  · Added{" "}
-                  {new Date(application.created_at).toLocaleDateString()}
-                </span>
-              </div>
-              <label className="route-status-label">
-                <span>Status</span>
-                <select
-                  aria-label={`Status for ${application.company_name}`}
-                  value={application.status}
-                  onChange={(event) =>
-                    void changeStatus(application, event.target.value as Status)
-                  }
-                >
-                  {statuses.map((status) => (
-                    <option key={status} value={status}>
-                      {labels[status]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="route-record-actions">
-                <button
-                  aria-label={`Edit ${application.company_name}`}
-                  title="Edit application"
-                  onClick={() => beginEdit(application)}
-                >
-                  <Pencil size={14} />
-                  <span>Edit</span>
-                </button>
-                <button
-                  className="delete-record"
-                  aria-label={`Delete ${application.company_name}`}
-                  title="Delete application"
-                  onClick={() => void removeApplication(application)}
-                >
-                  <Trash2 size={14} />
-                  <span>Delete</span>
-                </button>
-              </div>
-            </article>
-          ))
+          filter === "rejected" ? (
+            filtered.map((application) => (
+              <article className="gallery-card" key={application.id}>
+                <div className="gallery-card-top">
+                  <span className="gallery-monogram">
+                    {application.company_name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="gallery-date">
+                    Tried {new Date(application.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  </span>
+                </div>
+                <div className="gallery-card-body">
+                  <h3>{application.company_name}</h3>
+                  <p>{application.job_role}</p>
+                  {application.user_notes && (
+                    <small className="gallery-note">{application.user_notes}</small>
+                  )}
+                </div>
+                <div className="gallery-card-foot">
+                  <Link href="/dashboard/prep" className="gallery-prep-link">
+                    <BookOpen size={13} /> Turn into prep lesson <ArrowRight size={13} />
+                  </Link>
+                  <div className="gallery-card-actions">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${application.company_name}`}
+                      onClick={() => beginEdit(application)}
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="delete-record"
+                      aria-label={`Delete ${application.company_name}`}
+                      onClick={() => void removeApplication(application)}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))
+          ) : (
+            filtered.map((application) => (
+              <article className="route-application" key={application.id}>
+                <div className="route-company-mark">
+                  {application.company_name.charAt(0).toUpperCase()}
+                </div>
+                <div className="route-application-info">
+                  <h2>{application.company_name}</h2>
+                  <p>{application.job_role}</p>
+                  <span>
+                    {application.source === "email" ? (
+                      <>
+                        <Inbox size={12} /> Forwarded email
+                      </>
+                    ) : (
+                      <>
+                        <BriefcaseBusiness size={12} /> Quick add
+                      </>
+                    )}{" "}
+                    · Added{" "}
+                    {new Date(application.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <label className="route-status-label">
+                  <span>Status</span>
+                  <select
+                    aria-label={`Status for ${application.company_name}`}
+                    value={application.status}
+                    onChange={(event) =>
+                      void changeStatus(application, event.target.value as Status)
+                    }
+                  >
+                    {statuses.map((status) => (
+                      <option key={status} value={status}>
+                        {labels[status]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="route-record-actions">
+                  <button
+                    aria-label={`Edit ${application.company_name}`}
+                    title="Edit application"
+                    onClick={() => beginEdit(application)}
+                  >
+                    <Pencil size={14} />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    className="delete-record"
+                    aria-label={`Delete ${application.company_name}`}
+                    title="Delete application"
+                    onClick={() => void removeApplication(application)}
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </article>
+            ))
+          )
         ) : (
           <div className="route-empty">
             <BriefcaseBusiness size={20} />

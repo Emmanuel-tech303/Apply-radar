@@ -111,7 +111,16 @@ export async function processInboundJobEmail(
 
   const subject = payload.subject ?? "";
   const body = (payload.body ?? "").slice(0, 100_000);
-  const parsed = parseJobEmail(subject, body);
+  const cleanSender = extractFirstEmailAddress(payload.sender).slice(0, 254);
+  const parsed = parseJobEmail(subject, body, cleanSender);
+  if (!parsed.isJobEmail) {
+    return {
+      ok: true as const,
+      ignored: true as const,
+      reason: "not_a_job_email" as const,
+      details: parsed.reason,
+    };
+  }
   const resources =
     parsed.status === "interview" || parsed.status === "rejected"
       ? await findPrepResources(
@@ -134,7 +143,7 @@ export async function processInboundJobEmail(
     status: parsed.status,
     last_updated_at: new Date().toISOString(),
     raw_subject: subject.slice(0, 998),
-    raw_sender: extractFirstEmailAddress(payload.sender).slice(0, 254),
+    raw_sender: cleanSender,
     raw_body: body,
     prep_resources: resources,
   };

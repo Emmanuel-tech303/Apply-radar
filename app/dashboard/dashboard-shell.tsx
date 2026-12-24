@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
+  BellRing,
   BookOpen,
   BriefcaseBusiness,
   Clock3,
+  Download,
   Home,
   LogOut,
   Mail,
@@ -16,6 +19,7 @@ import {
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { RadarLogoIcon } from "@/components/custom-icons";
+import { InboundNotifier } from "@/components/inbound-notifier";
 import { WorkspaceBreadcrumb } from "./breadcrumb";
 import { QuickAddModal } from "./quick-add-modal";
 import { QuickAddTrigger } from "./quick-add-trigger";
@@ -29,6 +33,42 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [count, setCount] = useState(0);
   const [authState, setAuthState] = useState<"checking" | "signed_in">("checking");
   const [initials, setInitials] = useState("A");
+  const [canInstall, setCanInstall] = useState(false);
+  const [notifState, setNotifState] = useState<"default" | "granted" | "denied" | "unsupported">("default");
+
+  useEffect(() => {
+    const syncInstall = () => setCanInstall(Boolean(window.__applyRadarInstallPrompt));
+    const timer = window.setTimeout(() => {
+      syncInstall();
+      if ("Notification" in window) {
+        setNotifState(Notification.permission);
+      } else {
+        setNotifState("unsupported");
+      }
+    }, 0);
+    window.addEventListener("applyradar:install-ready", syncInstall);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("applyradar:install-ready", syncInstall);
+    };
+  }, []);
+
+  async function installPwa() {
+    const promptEvent = window.__applyRadarInstallPrompt;
+    if (!promptEvent) return;
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    if (choice.outcome === "accepted") {
+      window.__applyRadarInstallPrompt = null;
+      setCanInstall(false);
+    }
+  }
+
+  async function enableNotifications() {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    const permission = await Notification.requestPermission();
+    setNotifState(permission);
+  }
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
@@ -228,6 +268,38 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </button>
           <WorkspaceBreadcrumb current={pageTitle} />
           <div className="topbar-actions">
+            {canInstall && (
+              <button
+                type="button"
+                className="topbar-pill-btn"
+                onClick={() => void installPwa()}
+                title="Install Apply Radar app"
+              >
+                <Download size={14} /> <span>Install app</span>
+              </button>
+            )}
+            {notifState !== "unsupported" && notifState !== "denied" && (
+              <button
+                type="button"
+                className={`topbar-pill-btn ${notifState === "granted" ? "is-active" : ""}`}
+                onClick={() => void enableNotifications()}
+                title={
+                  notifState === "granted"
+                    ? "Email arrival alerts enabled"
+                    : "Enable browser alerts when job emails arrive"
+                }
+              >
+                {notifState === "granted" ? (
+                  <>
+                    <BellRing size={14} /> <span>Alerts on</span>
+                  </>
+                ) : (
+                  <>
+                    <Bell size={14} /> <span>Enable alerts</span>
+                  </>
+                )}
+              </button>
+            )}
             <Link
               className="avatar avatar-top"
               href="/dashboard/settings"
@@ -239,6 +311,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </header>
         {children}
       </section>
+      <InboundNotifier />
       <QuickAddModal />
     </main>
   );

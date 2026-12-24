@@ -25,8 +25,12 @@ type LinkedEmail = {
   is_verified: boolean;
 };
 
+const GMAIL_FILTER_QUERY =
+  '("application" OR "interview" OR "offer" OR "unfortunately" OR "moving forward" OR "assessment" OR "recruiting" OR "careers" OR "talent" OR "hiring" OR "greenhouse" OR "lever" OR "workday" OR "ashby")';
+
 export default function SettingsPage() {
   const [copied, setCopied] = useState(false);
+  const [copiedFilter, setCopiedFilter] = useState(false);
   const [provider, setProvider] = useState<"gmail" | "yahoo" | null>(null);
   const [showVideo, setShowVideo] = useState(false);
   const [alias, setAlias] = useState("");
@@ -83,6 +87,12 @@ export default function SettingsPage() {
     await navigator.clipboard.writeText(alias);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
+  }
+
+  async function copyFilter() {
+    await navigator.clipboard.writeText(GMAIL_FILTER_QUERY);
+    setCopiedFilter(true);
+    window.setTimeout(() => setCopiedFilter(false), 1600);
   }
 
   async function toggleReminderEmail(connect: boolean, existingId?: string) {
@@ -202,11 +212,20 @@ export default function SettingsPage() {
             </li>
             <li>
               <strong>Confirm &amp; filter job mail</strong> — Your Gmail code
-              and link appear automatically on this page. Confirm it, then
-              create a filter for job keywords (<em>application, interview,
-              offer</em>) to forward only job emails.
+              and link appear automatically on this page. Confirm it, then paste
+              this smart filter into Gmail’s <em>Has the words</em> box so
+              applications, interviews, offers, and rejections are caught while
+              personal mail stays private:
             </li>
           </ol>
+
+          <div className="alias-box filter-copy-box">
+            <span>{GMAIL_FILTER_QUERY}</span>
+            <button type="button" onClick={() => void copyFilter()}>
+              {copiedFilter ? <Check size={14} /> : <Copy size={14} />}{" "}
+              {copiedFilter ? "Copied" : "Copy filter"}
+            </button>
+          </div>
 
           <div className="provider-list">
             <button
