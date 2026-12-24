@@ -1,0 +1,15 @@
+{
+  "name": "apply-radar-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tts": "node generate-tts.mjs",
+    "render": "node render.mjs",
+    "build": "node generate-tts.mjs && node render.mjs"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "playwright-core": "^1.52.0"
+  }
+}

@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1" />
+  <title>Apply Radar — Email Connection Explainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #ffffff;
+      --sand: #ece7dc;
+      --subtle: #faf8f3;
+      --pine: #152922;
+      --pine-mid: #1f3c32;
+      --pine-soft: #e6f0ec;
+      --terra: #c85a32;
+      --terra-soft: #faeae3;
+      --sage: #246b4f;
+      --sage-soft: #e5f3ec;
+      --ink: #171a17;
+      --ink-2: #4e544f;
+      --muted: #6f7570;
+      --border: #e2ddd2;
+      --border-strong: #cfc8ba;
+      --gmail-blue: #1a73e8;
+      --gmail-bg: #f6f8fc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .frame {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      background: linear-gradient(180deg, #faf8f3 0%, #f3eee4 100%);
+      padding: 20px 36px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header Strip */
+    .vid-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+    }
+    .vid-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--pine);
+    }
+    .vid-brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--pine);
+      color: #f6f3ec;
+      display: grid;
+      place-items: center;
+    }
+    .vid-brand span span { font-weight: 400; color: var(--ink-2); }
+    .vid-step-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(21, 41, 34, 0.05);
+    }
+    .vid-step-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--terra);
+      background: var(--terra-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .vid-step-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--pine);
+    }
+
+    /* Realistic Browser Window */
+    .browser {
+      position: relative;
+      flex: 1;
+      border-radius: 16px;
+      border: 1px solid #d7d1c4;
+      background: var(--surface);
+      box-shadow: 0 22px 54px rgba(21, 41, 34, 0.13);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .browser-chrome {
+      height: 44px;
+      background: #ece8df;
+      border-bottom: 1px solid #d9d3c6;
+      padding: 0 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+    }
+    .traffic-lights {
+      display: flex;
+      gap: 7px;
+      align-self: center;
+      margin-right: 4px;
+    }
+    .traffic-lights i {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: block;
+    }
+    .tl-r { background: #e66a5e; }
+    .tl-y { background: #e8b954; }
+    .tl-g { background: #58b86b; }
+
+    .browser-tabs {
+      display: flex;
+      gap: 4px;
+      align-items: flex-end;
+    }
+    .btab {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: 10px 10px 0 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid transparent;
+      border-bottom: 0;
+    }
+    .btab.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      border-color: #d9d3c6;
+      position: relative;
+      top: 1px;
+    }
+    .btab-dot-pine {
+      width: 10px; height: 10px; border-radius: 3px; background: var(--pine);
+    }
+    .btab-dot-gmail {
+      width: 10px; height: 10px; border-radius: 3px; background: #ea4335;
+    }
+
+    .browser-addressbar {
+      height: 36px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .url-pill {
+      flex: 1;
+      height: 26px;
+      border-radius: 999px;
+      background: #f3f1ec;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+    .url-lock { color: var(--sage); font-size: 11px; }
+
+    /* Viewport where screens live */
+    .viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .screen {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ==================== APPLY RADAR SCREENS ==================== */
+    .ar-layout {
+      display: flex;
+      height: 100%;
+      background: var(--bg);
+    }
+    .ar-sidebar {
+      width: 210px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ar-side-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 15px; color: var(--pine);
+      margin-bottom: 14px;
+    }
+    .ar-nav {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .ar-nav.active {
+      background: var(--pine-soft);
+      color: var(--pine);
+      font-weight: 600;
+    }
+    .ar-main {
+      flex: 1;
+      padding: 26px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .ar-title {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 36px;
+      font-weight: 400;
+      color: var(--pine);
+      line-height: 1.05;
+    }
+    .ar-sub { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+    .ar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 16px rgba(21, 41, 34, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ar-kicker {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.09em; color: var(--terra);
+    }
+    .ar-card h3 { font-size: 18px; color: var(--pine); }
+    .ar-card p { font-size: 13.5px; color: var(--ink-2); }
+    .ar-alias-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px 10px 16px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--subtle);
+    }
+    .ar-alias-box code {
+      flex: 1;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14.5px;
+      color: var(--pine);
+      font-weight: 600;
+    }
+    .ar-copy-btn {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 9px;
+      background: var(--pine);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ar-copied-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      border: 1px solid #bfe0d1;
+      color: var(--sage);
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+    }
+
+    /* Verification box in Scene 4 */
+    .ar-verify-box {
+      border-radius: 12px;
+      background: var(--sage-soft);
+      border: 1.5px solid #a9d6c2;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    .ar-verify-code small {
+      display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--sage);
+    }
+    .ar-verify-code strong {
+      font-family: "JetBrains Mono", monospace; font-size: 24px; letter-spacing: 2px; color: var(--pine);
+    }
+    .ar-confirm-btn {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 9px;
+      background: var(--pine);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ar-incoming-toast {
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--pine);
+      color: #f6f3ec;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(21, 41, 34, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-14px);
+    }
+    .ar-verified-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--sage);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      width: fit-content;
+      opacity: 0;
+    }
+
+    /* ==================== REALISTIC GMAIL SCREENS ==================== */
+    .gmail-app {
+      height: 100%;
+      background: var(--gmail-bg);
+      display: flex;
+      flex-direction: column;
+      color: #202124;
+    }
+    .gmail-topbar {
+      height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      background: var(--gmail-bg);
+    }
+    .gmail-logo-wrap {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 18px; font-weight: 600; color: #444746; width: 175px;
+    }
+    .gmail-search {
+      flex: 1;
+      max-width: 520px;
+      height: 38px;
+      border-radius: 999px;
+      background: #eaf1fb;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: #5f6368;
+    }
+    .gmail-icons {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .gmail-gear {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: #444746;
+      background: transparent;
+      border: 2px solid transparent;
+    }
+    .gmail-avatar {
+      width: 32px; height: 32px; border-radius: 999px;
+      background: var(--pine); color: #fff; font-size: 13px; font-weight: 700;
+      display: grid; place-items: center;
+    }
+    .gmail-body {
+      flex: 1;
+      display: flex;
+      padding: 0 14px 14px;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .gmail-sidebar {
+      width: 175px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 6px;
+    }
+    .gmail-compose {
+      height: 40px; width: 124px; border-radius: 12px;
+      background: #c2e7ff; color: #001d35; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      margin-bottom: 10px;
+    }
+    .gmail-folder {
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; color: #444746;
+      display: flex; justify-content: space-between;
+    }
+    .gmail-folder.active { background: #d3e3fd; color: #001d35; font-weight: 600; }
+
+    .gmail-panel {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #e3e7ee;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .gmail-mail-row {
+      display: grid;
+      grid-template-columns: 185px 1fr 70px;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 18px;
+      border-bottom: 1px solid #eef1f5;
+      font-size: 13px;
+    }
+    .gmail-mail-row.unread { background: #f8fafd; font-weight: 600; }
+    .gmail-mail-row small { color: #5f6368; font-weight: 400; }
+    .gmail-mail-time { text-align: right; font-size: 12px; color: #5f6368; }
+
+    /* Quick Settings Drawer (Scene 2) */
+    .gmail-quick-drawer {
+      position: absolute;
+      top: 0;
+      right: 14px;
+      bottom: 14px;
+      width: 270px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #d5dbe5;
+      box-shadow: -8px 12px 32px rgba(0, 0, 0, 0.14);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateX(300px);
+    }
+    .gmail-drawer-head { font-size: 15px; font-weight: 600; color: #202124; }
+    .gmail-see-all-btn {
+      height: 40px;
+      border-radius: 999px;
+      border: 1.5px solid #c7d1e0;
+      background: #ffffff;
+      color: var(--gmail-blue);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+    }
+    .gmail-drawer-row {
+      padding: 10px 0; border-top: 1px solid #eef1f5; font-size: 12.5px; color: #5f6368;
+    }
+
+    /* Gmail Full Settings Tabs (Scene 3 & 5) */
+    .gmail-settings-head {
+      padding: 16px 22px 0;
+      border-bottom: 1px solid #e0e4ec;
+    }
+    .gmail-settings-head h3 { font-size: 19px; font-weight: 500; margin-bottom: 12px; }
+    .gmail-tabs {
+      display: flex;
+      gap: 18px;
+      font-size: 12.5px;
+      color: #5f6368;
+    }
+    .gtab {
+      padding: 0 2px 10px;
+      border-bottom: 3px solid transparent;
+      font-weight: 500;
+    }
+    .gtab.active {
+      color: var(--gmail-blue);
+      border-bottom-color: var(--gmail-blue);
+      font-weight: 600;
+    }
+    .gmail-settings-content {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .gmail-fwd-row {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 16px;
+      border-radius: 10px;
+      background: #f8fafd;
+      border: 1px solid #e3e7ee;
+    }
+    .gmail-fwd-row strong { font-size: 13.5px; width: 110px; }
+    .gmail-btn-outline {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1.5px solid #dadce0;
+      background: #ffffff;
+      color: #202124;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Gmail Modal (Scene 3 & 5) */
+    .gmail-modal-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(32, 33, 36, 0.35);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+    }
+    .gmail-modal {
+      width: 470px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: scale(0.94);
+    }
+    .gmail-modal h4 { font-size: 17px; font-weight: 600; color: #202124; }
+    .gmail-modal p { font-size: 13px; color: #5f6368; }
+    .gmail-input {
+      height: 40px;
+      border-radius: 6px;
+      border: 2px solid var(--gmail-blue);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13.5px;
+      color: #202124;
+      background: #ffffff;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .gmail-typed { display: inline-block; clip-path: inset(0 100% 0 0); }
+    .gmail-modal-actions {
+      display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;
+    }
+    .gmail-btn-primary {
+      height: 36px; padding: 0 18px; border-radius: 6px;
+      background: var(--gmail-blue); color: #ffffff; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center;
+    }
+    .gmail-btn-ghost {
+      height: 36px; padding: 0 14px; border-radius: 6px;
+      color: #5f6368; font-size: 13px; font-weight: 500;
+      display: inline-flex; align-items: center;
+    }
+
+    /* Filter Form (Scene 5) */
+    .filter-row {
+      display: grid; grid-template-columns: 115px 1fr; align-items: center; gap: 12px;
+      font-size: 13px; color: #5f6368;
+    }
+    .filter-check-list {
+      display: grid; gap: 10px; margin-top: 4px;
+    }
+    .filter-check-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px; border: 1.5px solid #e0e4ec;
+      font-size: 13px; color: #202124;
+    }
+    .filter-check-box {
+      width: 18px; height: 18px; border-radius: 4px; border: 2px solid #9aa0a6;
+      display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .filter-check-item.checked {
+      border-color: var(--sage);
+      background: var(--sage-soft);
+    }
+    .filter-check-item.checked .filter-check-box {
+      background: var(--sage); border-color: var(--sage);
+    }
+
+    /* Scene 6: Apply Radar Home Bento */
+    .home-bento {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+      height: 100%;
+    }
+    .hb-pine {
+      grid-column: span 4;
+      background: var(--pine);
+      color: #f6f3ec;
+      border-radius: 16px;
+      padding: 20px 22px;
+      display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    }
+    .hb-pine h2 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 36px; font-weight: 400; line-height: 1.05;
+    }
+    .hb-pine h2 em { font-style: italic; color: #e6c79c; }
+    .hb-pine p { font-size: 13.5px; color: #c2d4cc; }
+    .hb-stats {
+      grid-column: span 2;
+      display: grid; gap: 10px;
+    }
+    .hb-stat {
+      border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .hb-stat span { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+    .hb-stat strong { font-family: "JetBrains Mono", monospace; font-size: 24px; color: var(--pine); }
+    .hb-stat.sage { background: var(--sage-soft); border-color: #bfe0d1; }
+    .hb-stat.sage strong { color: var(--sage); }
+    .hb-recent {
+      grid-column: span 4;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .hb-recent h3 { font-size: 16px; color: var(--pine); }
+    .hb-role-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid #bfe0d1; background: var(--sage-soft);
+      opacity: 0; transform: translateY(14px);
+    }
+    .hb-role-row.old {
+      opacity: 1; transform: none;
+      border: 1px solid var(--border); background: var(--subtle);
+    }
+    .hb-logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--pine); color: #f6f3ec; font-weight: 700;
+      display: grid; place-items: center;
+    }
+    .hb-badge {
+      margin-left: auto; padding: 4px 11px; border-radius: 999px;
+      background: var(--sage); color: #fff; font-size: 12px; font-weight: 600;
+    }
+    .hb-badge.applied {
+      background: var(--sand); color: var(--pine);
+    }
+    .hb-next {
+      grid-column: span 2;
+      background: var(--sand); border: 1px solid #dcd5c7;
+      border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .hb-next h3 { font-size: 16px; color: var(--pine); }
+    .hb-next p { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+    .hb-cta {
+      margin-top: auto; height: 36px; padding: 0 14px; border-radius: 9px;
+      background: var(--pine); color: #fff; font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; width: fit-content;
+    }
+
+    /* Animated Realistic Cursor + Click Ripple */
+    #cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      z-index: 90;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+    }
+    #cursor-ripple {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
+      border-radius: 999px;
+      border: 3px solid var(--terra);
+      background: rgba(200, 90, 50, 0.18);
+      z-index: 85;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.3);
+    }
+
+    /* Bottom Subtitle Caption + Progress */
+    .vid-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .vid-caption-bar {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 11px;
+      background: var(--pine);
+      color: #f6f3ec;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .vid-caption-step {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e6c79c;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .vid-progress {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--sand);
+      overflow: hidden;
+    }
+    .vid-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pine), var(--terra));
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <header class="vid-header">
+      <div class="vid-brand">
+        <span class="vid-brand-mark">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.45"/>
+            <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.8"/>
+            <path d="M12 12L18.2 6.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>apply<span>radar</span></span>
+      </div>
+      <div class="vid-step-indicator">
+        <span class="vid-step-num" id="hdr-step">01 / 06</span>
+        <span class="vid-step-name" id="hdr-title">Copy your forwarding address</span>
+      </div>
+    </header>
+
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="traffic-lights">
+          <i class="tl-r"></i><i class="tl-y"></i><i class="tl-g"></i>
+        </div>
+        <div class="browser-tabs">
+          <div class="btab active" id="tab-ar"><span class="btab-dot-pine"></span> Apply Radar</div>
+          <div class="btab" id="tab-gmail"><span class="btab-dot-gmail"></span> Gmail</div>
+        </div>
+      </div>
+
+      <div class="browser-addressbar">
+        <div class="url-pill">
+          <span class="url-lock">🔒</span>
+          <span id="url-text">applied-radar.vercel.app/dashboard/settings</span>
+        </div>
+      </div>
+
+      <div class="viewport">
+        <!-- SCENE 1 & 4: APPLY RADAR EMAIL & SETUP -->
+        <div class="screen" id="screen-ar-settings">
+          <div class="ar-layout">
+            <aside class="ar-sidebar">
+              <div class="ar-side-logo">applyradar</div>
+              <div class="ar-nav">Home</div>
+              <div class="ar-nav">Applications</div>
+              <div class="ar-nav">Follow-ups</div>
+              <div class="ar-nav">Interview Prep</div>
+              <div class="ar-nav active">Email &amp; Setup</div>
+            </aside>
+            <main class="ar-main">
+              <div>
+                <div class="ar-title">Email &amp; automatic forwarding</div>
+                <div class="ar-sub">Copy your private address and add it in Gmail forwarding settings.</div>
+              </div>
+              <div class="ar-card">
+                <span class="ar-kicker">STEP 1 · YOUR PRIVATE FORWARDING ADDRESS</span>
+                <h3>Forward job emails here</h3>
+                <p>Only messages forwarded to this unique address enter your tracker.</p>
+                <div class="ar-alias-box" id="s1-alias-box">
+                  <code>alex+9f4c2a@eialkaegra.resend.app</code>
+                  <span class="ar-copy-btn" id="s1-copy-btn">Copy</span>
+                </div>
+                <div class="ar-copied-badge" id="s1-copied">✓ Copied to clipboard</div>
+
+                <div class="ar-verify-box" id="s4-verify-box">
+                  <div class="ar-verify-code">
+                    <small>GOOGLE FORWARDING CODE · ARRIVED AUTOMATICALLY</small>
+                    <strong>849 210 673</strong>
+                  </div>
+                  <span class="ar-confirm-btn" id="s4-confirm-btn">Confirm forwarding address ↗</span>
+                </div>
+                <div class="ar-verified-banner" id="s4-verified">✓ Forwarding verified &amp; connected</div>
+              </div>
+            </main>
+          </div>
+          <div class="ar-incoming-toast" id="s4-toast">✉ Verification email received from Google</div>
+        </div>
+
+        <!-- SCENE 2: GMAIL INBOX + QUICK SETTINGS DRAWER -->
+        <div class="screen" id="screen-gmail-inbox">
+          <div class="gmail-app">
+            <div class="gmail-topbar">
+              <div class="gmail-logo-wrap">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <rect x="2" y="4" width="20" height="16" rx="3" fill="#fff" stroke="#ea4335" stroke-width="1.8"/>
+                  <path d="M3.5 6.5L12 13L20.5 6.5" stroke="#ea4335" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>Gmail</span>
+              </div>
+              <div class="gmail-search">🔍 Search mail</div>
+              <div class="gmail-icons">
+                <div class="gmail-gear" id="s2-gear">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                  </svg>
+                </div>
+                <div class="gmail-avatar">A</div>
+              </div>
+            </div>
+            <div class="gmail-body">
+              <div class="gmail-sidebar">
+                <div class="gmail-compose">✎ Compose</div>
+                <div class="gmail-folder active"><span>Inbox</span><span>3</span></div>
+                <div class="gmail-folder"><span>Starred</span></div>
+                <div class="gmail-folder"><span>Sent</span></div>
+              </div>
+              <div class="gmail-panel">
+                <div class="gmail-mail-row unread">
+                  <span>Stripe Recruiting</span>
+                  <span>Interview Invitation — Frontend Engineer <small>– Hi Alex, we’d love to schedule…</small></span>
+                  <span class="gmail-mail-time">10:14 AM</span>
+                </div>
+                <div class="gmail-mail-row unread">
+                  <span>Linear Careers</span>
+                  <span>Application received for Product Engineer <small>– Thank you for applying to Linear…</small></span>
+                  <span class="gmail-mail-time">Yesterday</span>
+                </div>
+                <div class="gmail-mail-row">
+                  <span>Notion Team</span>
+                  <span>Thank you for your application <small>– We received your resume for Data…</small></span>
+                  <span class="gmail-mail-time">Oct 18</span>
+                </div>
+                <div class="gmail-mail-row">
+                  <span>Weekly Digest</span>
+                  <span>Your weekend design reading list <small>– Top 5 essays from this week…</small></span>
+                  <span class="gmail-mail-time">Oct 17</span>
+                </div>
+              </div>
+              <div class="gmail-quick-drawer" id="s2-drawer">
+                <div class="gmail-drawer-head">Quick settings</div>
+                <div class="gmail-see-all-btn" id="s2-see-all">See all settings</div>
+                <div class="gmail-drawer-row">Density · Default</div>
+                <div class="gmail-drawer-row">Theme · Light</div>
+                <div class="gmail-drawer-row">Inbox type · Default</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCENE 3: GMAIL FULL SETTINGS -> FORWARDING & POP/IMAP -->
+        <div class="screen" id="screen-gmail-fwd">
+          <div class="gmail-app">
+            <div class="gmail-topbar">
+              <div class="gmail-logo-wrap">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <rect x="2" y="4" width="20" height="16" rx="3" fill="#fff" stroke="#ea4335" stroke-width="1.8"/>
+                  <path d="M3.5 6.5L12 13L20.5 6.5" stroke="#ea4335" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>Gmail</span>
+              </div>
+              <div class="gmail-search">🔍 Search mail</div>
+              <div class="gmail-icons"><div class="gmail-avatar">A</div></div>
+            </div>
+            <div class="gmail-body">
+              <div class="gmail-panel">
+                <div class="gmail-settings-head">
+                  <h3>Settings</h3>
+                  <div class="gmail-tabs">
+                    <span class="gtab" id="s3-tab-gen">General</span>
+                    <span class="gtab">Labels</span>
+                    <span class="gtab">Inbox</span>
+                    <span class="gtab">Accounts</span>
+                    <span class="gtab">Filters and Blocked Addresses</span>
+                    <span class="gtab active" id="s3-tab-fwd">Forwarding and POP/IMAP</span>
+                  </div>
+                </div>
+                <div class="gmail-settings-content">
+                  <div class="gmail-fwd-row">
+                    <strong>Forwarding:</strong>
+                    <span class="gmail-btn-outline" id="s3-add-btn">Add a forwarding address</span>
+                  </div>
+                </div>
+                <div class="gmail-modal-scrim" id="s3-modal-scrim">
+                  <div class="gmail-modal" id="s3-modal-add">
+                    <h4>Add a forwarding address</h4>
+                    <p>Please enter a new forwarding email address:</p>
+                    <div class="gmail-input">
+                      <span class="gmail-typed" id="s3-typed">alex+9f4c2a@eialkaegra.resend.app</span>
+                    </div>
+                    <div class="gmail-modal-actions">
+                      <span class="gmail-btn-ghost">Cancel</span>
+                      <span class="gmail-btn-primary" id="s3-next-btn">Next</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCENE 5: GMAIL FILTERS -> FORWARD ONLY JOB MAIL -->
+        <div class="screen" id="screen-gmail-filter">
+          <div class="gmail-app">
+            <div class="gmail-topbar">
+              <div class="gmail-logo-wrap">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <rect x="2" y="4" width="20" height="16" rx="3" fill="#fff" stroke="#ea4335" stroke-width="1.8"/>
+                  <path d="M3.5 6.5L12 13L20.5 6.5" stroke="#ea4335" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>Gmail</span>
+              </div>
+              <div class="gmail-search">🔍 Search mail</div>
+              <div class="gmail-icons"><div class="gmail-avatar">A</div></div>
+            </div>
+            <div class="gmail-body">
+              <div class="gmail-panel">
+                <div class="gmail-settings-head">
+                  <h3>Settings</h3>
+                  <div class="gmail-tabs">
+                    <span class="gtab">General</span>
+                    <span class="gtab">Labels</span>
+                    <span class="gtab">Inbox</span>
+                    <span class="gtab">Accounts</span>
+                    <span class="gtab active">Filters and Blocked Addresses</span>
+                    <span class="gtab">Forwarding and POP/IMAP</span>
+                  </div>
+                </div>
+                <div class="gmail-settings-content">
+                  <div class="gmail-modal" style="width: 640px; box-shadow: none; border: 1px solid #d5dbe5; transform: none;">
+                    <h4>Create a job-email filter</h4>
+                    <div class="filter-row">
+                      <span>Has the words</span>
+                      <div class="gmail-input">
+                        <span class="gmail-typed" id="s5-typed">application OR interview OR offer</span>
+                      </div>
+                    </div>
+                    <div class="filter-check-list">
+                      <div class="filter-check-item" id="s5-check-row">
+                        <span class="filter-check-box" id="s5-check-box"></span>
+                        <span><strong>Forward it to:</strong> alex+9f4c2a@eialkaegra.resend.app</span>
+                      </div>
+                    </div>
+                    <div class="gmail-modal-actions">
+                      <span class="gmail-btn-ghost">Personal mail stays untouched</span>
+                      <span class="gmail-btn-primary" id="s5-create-btn">Create filter</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCENE 6: APPLY RADAR HOME BENTO (LIVE TRACKING) -->
+        <div class="screen" id="screen-ar-home">
+          <div class="ar-layout">
+            <aside class="ar-sidebar">
+              <div class="ar-side-logo">applyradar</div>
+              <div class="ar-nav active">Home</div>
+              <div class="ar-nav">Applications</div>
+              <div class="ar-nav">Follow-ups</div>
+              <div class="ar-nav">Interview Prep</div>
+              <div class="ar-nav">Email &amp; Setup</div>
+            </aside>
+            <main class="ar-main">
+              <div class="home-bento">
+                <div class="hb-pine">
+                  <span class="ar-kicker" style="color: #9dc2b3;">TODAY’S FOCUS</span>
+                  <h2>Good morning, <em>Alex.</em></h2>
+                  <p>You have 1 active interview in progress—your brief is ready.</p>
+                </div>
+                <div class="hb-stats">
+                  <div class="hb-stat"><span>Active roles</span><strong id="s6-active">2</strong></div>
+                  <div class="hb-stat sage"><span>Interviews</span><strong id="s6-interviews">1</strong></div>
+                </div>
+                <div class="hb-recent">
+                  <h3>Recent roles</h3>
+                  <div class="hb-role-row" id="s6-new-row">
+                    <span class="hb-logo">S</span>
+                    <div>
+                      <strong>Stripe</strong>
+                      <div style="font-size: 12.5px; color: #4e544f;">Frontend Engineer · Auto-forwarded</div>
+                    </div>
+                    <span class="hb-badge">Interview</span>
+                  </div>
+                  <div class="hb-role-row old">
+                    <span class="hb-logo" style="background: #ece7dc; color: #152922;">L</span>
+                    <div>
+                      <strong>Linear</strong>
+                      <div style="font-size: 12.5px; color: #4e544f;">Product Engineer · 14-day nudge set</div>
+                    </div>
+                    <span class="hb-badge applied">Applied</span>
+                  </div>
+                </div>
+                <div class="hb-next">
+                  <span class="ar-kicker">UP NEXT</span>
+                  <h3>Prepare for Stripe</h3>
+                  <p>Role-specific Frontend Engineer questions, checklist, and curated reading are ready.</p>
+                  <span class="hb-cta">Open interview prep →</span>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+
+        <!-- Animated Cursor + Click Ripple -->
+        <div id="cursor-ripple"></div>
+        <svg id="cursor" viewBox="0 0 28 28" fill="none">
+          <path d="M5 3L22 13.2L14.2 15.1L10.8 23.2L5 3Z" fill="#152922" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <footer class="vid-footer">
+      <div class="vid-caption-bar">
+        <span class="vid-caption-step" id="cap-step">01</span>
+        <span id="cap-text">Open Email &amp; Setup in Apply Radar and click Copy next to your private forwarding address.</span>
+      </div>
+      <div class="vid-progress">
+        <div class="vid-progress-fill" id="progress-fill"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="../node_modules/gsap/dist/gsap.min.js"></script>
+  <script>
+    let masterTl = null;
+    let sceneManifest = null;
+
+    function getElCenter(selector) {
+      const vp = document.querySelector(".viewport").getBoundingClientRect();
+      const el = document.querySelector(selector);
+      if (!el) return { x: 600, y: 260 };
+      const r = el.getBoundingClientRect();
+      return { x: r.left - vp.left + r.width * 0.5, y: r.top - vp.top + r.height * 0.5 };
+    }
+
+    function addClick(tl, x, y, atTime) {
+      tl.to("#cursor", { x, y, duration: 0.55, ease: "power2.inOut" }, atTime)
+        .set("#cursor-ripple", { left: x, top: y, scale: 0.25, opacity: 0.9 }, atTime + 0.55)
+        .to("#cursor", { scale: 0.84, duration: 0.1 }, atTime + 0.55)
+        .to("#cursor", { scale: 1, duration: 0.14 }, atTime + 0.65)
+        .to("#cursor-ripple", { scale: 1.5, opacity: 0, duration: 0.42, ease: "power2.out" }, atTime + 0.56);
+    }
+
+    window.initTimeline = function (manifest) {
+      sceneManifest = manifest;
+      const scenes = manifest.scenes;
+      const total = manifest.totalDurationSec;
+
+      const tl = gsap.timeline({ paused: true });
+
+      // Global progress fill
+      tl.to("#progress-fill", { width: "100%", duration: total, ease: "none" }, 0);
+
+      // Initial cursor position
+      gsap.set("#cursor", { x: 420, y: 380, scale: 1 });
+
+      // ---------------- SCENE 1: Copy forwarding address ----------------
+      const s1 = scenes[0];
+      tl.set("#screen-ar-settings", { opacity: 1 }, 0);
+      const copyPos = getElCenter("#s1-copy-btn");
+      addClick(tl, copyPos.x, copyPos.y, s1.startSec + s1.speechDurationSec * 0.55);
+      tl.to("#s1-copy-btn", { backgroundColor: "#246b4f", duration: 0.18 }, s1.startSec + s1.speechDurationSec * 0.55 + 0.58)
+        .set("#s1-copy-btn", { textContent: "✓ Copied" }, s1.startSec + s1.speechDurationSec * 0.55 + 0.6)
+        .to("#s1-copied", { opacity: 1, duration: 0.3 }, s1.startSec + s1.speechDurationSec * 0.55 + 0.65);
+
+      // ---------------- SCENE 2: Open Gmail Settings ----------------
+      const s2 = scenes[1];
+      tl.to("#screen-ar-settings", { opacity: 0, duration: 0.3 }, s2.startSec - 0.15)
+        .to("#screen-gmail-inbox", { opacity: 1, duration: 0.35 }, s2.startSec)
+        .set("#s2-gear", { borderColor: "#c85a32", backgroundColor: "#faeae3" }, s2.startSec + 0.8);
+
+      const gearPos = getElCenter("#s2-gear");
+      addClick(tl, gearPos.x, gearPos.y, s2.startSec + s2.speechDurationSec * 0.3);
+      tl.to("#s2-drawer", { x: 0, duration: 0.45, ease: "power3.out" }, s2.startSec + s2.speechDurationSec * 0.3 + 0.62);
+
+      // Click "See all settings" inside the opened drawer
+      const seeAllX = 1045;
+      const seeAllY = 128;
+      addClick(tl, seeAllX, seeAllY, s2.startSec + s2.speechDurationSec * 0.68);
+      tl.to("#s2-see-all", { backgroundColor: "#e8f0fe", borderColor: "#1a73e8", duration: 0.2 }, s2.startSec + s2.speechDurationSec * 0.68 + 0.6);
+
+      // ---------------- SCENE 3: Forwarding and POP/IMAP -> Add address ----------------
+      const s3 = scenes[2];
+      tl.to("#screen-gmail-inbox", { opacity: 0, duration: 0.28 }, s3.startSec - 0.12)
+        .to("#screen-gmail-fwd", { opacity: 1, duration: 0.32 }, s3.startSec);
+
+      const fwdTabPos = getElCenter("#s3-tab-fwd");
+      addClick(tl, fwdTabPos.x, fwdTabPos.y, s3.startSec + 0.2);
+
+      const addFwdPos = getElCenter("#s3-add-btn");
+      addClick(tl, addFwdPos.x, addFwdPos.y, s3.startSec + s3.speechDurationSec * 0.28);
+      tl.to("#s3-modal-scrim", { opacity: 1, duration: 0.3 }, s3.startSec + s3.speechDurationSec * 0.28 + 0.6)
+        .to("#s3-modal-add", { scale: 1, duration: 0.3, ease: "back.out(1.4)" }, s3.startSec + s3.speechDurationSec * 0.28 + 0.6)
+        .to("#s3-typed", { clipPath: "inset(0 0% 0 0)", duration: 1.4, ease: "power1.inOut" }, s3.startSec + s3.speechDurationSec * 0.45);
+
+      const nextPos = getElCenter("#s3-next-btn");
+      addClick(tl, nextPos.x, nextPos.y, s3.startSec + s3.speechDurationSec * 0.76);
+      tl.to("#s3-next-btn", { backgroundColor: "#246b4f", duration: 0.2 }, s3.startSec + s3.speechDurationSec * 0.76 + 0.6)
+        .set("#s3-next-btn", { textContent: "Proceed ✓" }, s3.startSec + s3.speechDurationSec * 0.76 + 0.62);
+
+      // ---------------- SCENE 4: Confirm Inside Apply Radar ----------------
+      const s4 = scenes[3];
+      tl.to("#screen-gmail-fwd", { opacity: 0, duration: 0.28 }, s4.startSec - 0.12)
+        .to("#screen-ar-settings", { opacity: 1, duration: 0.32 }, s4.startSec)
+        .to("#s4-toast", { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, s4.startSec + 0.5)
+        .to("#s4-verify-box", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, s4.startSec + 1.2);
+
+      const confirmPos = getElCenter("#s4-confirm-btn");
+      addClick(tl, confirmPos.x, confirmPos.y, s4.startSec + s4.speechDurationSec * 0.68);
+      tl.to("#s4-verified", { opacity: 1, duration: 0.35 }, s4.startSec + s4.speechDurationSec * 0.68 + 0.62);
+
+      // ---------------- SCENE 5: Filter Job Emails in Gmail ----------------
+      const s5 = scenes[4];
+      tl.to("#screen-ar-settings", { opacity: 0, duration: 0.28 }, s5.startSec - 0.12)
+        .to("#screen-gmail-filter", { opacity: 1, duration: 0.32 }, s5.startSec)
+        .to("#s5-typed", { clipPath: "inset(0 0% 0 0)", duration: 1.5, ease: "power1.inOut" }, s5.startSec + s5.speechDurationSec * 0.28);
+
+      const checkPos = getElCenter("#s5-check-box");
+      addClick(tl, checkPos.x, checkPos.y, s5.startSec + s5.speechDurationSec * 0.6);
+      tl.set("#s5-check-box", { textContent: "✓" }, s5.startSec + s5.speechDurationSec * 0.6 + 0.6)
+        .to("#s5-check-row", { borderColor: "#246b4f", backgroundColor: "#e5f3ec", duration: 0.2 }, s5.startSec + s5.speechDurationSec * 0.6 + 0.6)
+        .to("#s5-check-box", { backgroundColor: "#246b4f", borderColor: "#246b4f", duration: 0.2 }, s5.startSec + s5.speechDurationSec * 0.6 + 0.6);
+
+      const createFilterPos = getElCenter("#s5-create-btn");
+      addClick(tl, createFilterPos.x, createFilterPos.y, s5.startSec + s5.speechDurationSec * 0.8);
+      tl.to("#s5-create-btn", { backgroundColor: "#246b4f", duration: 0.2 }, s5.startSec + s5.speechDurationSec * 0.8 + 0.6)
+        .set("#s5-create-btn", { textContent: "Filter saved ✓" }, s5.startSec + s5.speechDurationSec * 0.8 + 0.62);
+
+      // ---------------- SCENE 6: Apply Radar Home Bento Live ----------------
+      const s6 = scenes[5];
+      tl.to("#screen-gmail-filter", { opacity: 0, duration: 0.3 }, s6.startSec - 0.12)
+        .to("#screen-ar-home", { opacity: 1, duration: 0.4 }, s6.startSec)
+        .to("#cursor", { opacity: 0, duration: 0.3 }, s6.startSec + 0.3)
+        .to("#s6-new-row", { opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.3)" }, s6.startSec + 1.0)
+        .fromTo("#s6-interviews", { scale: 1.35 }, { scale: 1, duration: 0.5, ease: "back.out(2)" }, s6.startSec + 1.3);
+
+      masterTl = tl;
+    };
+
+    window.seekTo = function (sec) {
+      if (!masterTl || !sceneManifest) return;
+      masterTl.seek(sec, false);
+
+      // Keep header step, URL bar, active browser tab, and caption 100% synced
+      const scenes = sceneManifest.scenes;
+      let idx = 0;
+      for (let i = 0; i < scenes.length; i++) {
+        if (sec >= scenes[i].startSec - 0.15) idx = i;
+      }
+      const sc = scenes[idx];
+      document.getElementById("hdr-step").textContent = `${sc.step} / 06`;
+      document.getElementById("hdr-title").textContent = sc.title;
+      document.getElementById("cap-step").textContent = sc.step;
+      document.getElementById("cap-text").textContent = sc.caption;
+
+      const tabAr = document.getElementById("tab-ar");
+      const tabGmail = document.getElementById("tab-gmail");
+      const urlEl = document.getElementById("url-text");
+
+      if (idx === 0 || idx === 3) {
+        tabAr.className = "btab active";
+        tabGmail.className = "btab";
+        urlEl.textContent = "applied-radar.vercel.app/dashboard/settings";
+      } else if (idx === 1) {
+        tabAr.className = "btab";
+        tabGmail.className = "btab active";
+        urlEl.textContent = "mail.google.com/mail/u/0/#inbox";
+      } else if (idx === 2) {
+        tabAr.className = "btab";
+        tabGmail.className = "btab active";
+        urlEl.textContent = "mail.google.com/mail/u/0/#settings/fwdandpop";
+      } else if (idx === 4) {
+        tabAr.className = "btab";
+        tabGmail.className = "btab active";
+        urlEl.textContent = "mail.google.com/mail/u/0/#settings/filters";
+      } else {
+        tabAr.className = "btab active";
+        tabGmail.className = "btab";
+        urlEl.textContent = "applied-radar.vercel.app/dashboard";
+      }
+    };
+  </script>
+</body>
+</html>

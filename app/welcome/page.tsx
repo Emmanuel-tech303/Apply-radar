@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BriefcaseBusiness, Play, X } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Play } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { QuickAddModal } from "@/app/dashboard/quick-add-modal";
 import { QuickAddTrigger } from "@/app/dashboard/quick-add-trigger";
@@ -12,7 +12,7 @@ import {
   InterviewGuideIcon,
   RadarLogoIcon,
 } from "@/components/custom-icons";
-import { EmailSetup3DVideo } from "@/components/email-setup-3d-video";
+import { EmailSetupModalPlayer } from "@/components/email-setup-modal-player";
 
 const steps = [
   {
@@ -34,23 +34,16 @@ const steps = [
 
 export default function WelcomePage() {
   const [name, setName] = useState("");
-  const [alias, setAlias] = useState("");
   const [showVideo, setShowVideo] = useState(false);
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
     if (!client) return;
-    void client.auth.getUser().then(async ({ data }) => {
+    void client.auth.getUser().then(({ data }) => {
       const user = data.user;
       if (!user) return;
       const fullName = user.user_metadata.full_name;
       if (typeof fullName === "string") setName(fullName.split(/\s+/)[0]);
-      const profile = await client
-        .from("profiles")
-        .select("assigned_alias")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (profile.data?.assigned_alias) setAlias(profile.data.assigned_alias);
     });
   }, []);
 
@@ -88,28 +81,22 @@ export default function WelcomePage() {
 
         <div className="welcome-explainer-bar">
           <div>
-            <strong>Want to see email forwarding in action?</strong>
-            <span>Watch our optional 42-second narrated walkthrough.</span>
+            <strong>Want to see where to click in Gmail?</strong>
+            <span>Open our optional narrated step-by-step video walkthrough.</span>
           </div>
           <button
             type="button"
             className="secondary-button"
-            onClick={() => setShowVideo((open) => !open)}
-            aria-expanded={showVideo}
+            onClick={() => setShowVideo(true)}
           >
-            {showVideo ? (
-              <>
-                <X size={14} /> Hide video
-              </>
-            ) : (
-              <>
-                <Play size={14} /> Watch explainer
-              </>
-            )}
+            <Play size={14} /> Watch explainer
           </button>
         </div>
 
-        {showVideo && <EmailSetup3DVideo alias={alias} compact autoStart />}
+        <EmailSetupModalPlayer
+          open={showVideo}
+          onClose={() => setShowVideo(false)}
+        />
 
         <div className="welcome-actions">
           <QuickAddTrigger className="primary-button">

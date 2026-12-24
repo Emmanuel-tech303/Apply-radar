@@ -1,0 +1,44 @@
+[
+  {
+    "id": "copy-address",
+    "step": "01",
+    "title": "Copy your forwarding address",
+    "caption": "Open Email & Setup in Apply Radar and click Copy next to your private forwarding address.",
+    "narration": "Speak clearly, warmly, and naturally at a steady tutorial pace: Here is how to connect your Gmail inbox to Apply Radar in under one minute. First, open Email and Setup in Apply Radar and click Copy next to your private forwarding address."
+  },
+  {
+    "id": "gmail-settings",
+    "step": "02",
+    "title": "Open Gmail settings",
+    "caption": "In Gmail, click the Settings gear icon in the top-right corner, then click See all settings.",
+    "narration": "Speak clearly, warmly, and naturally at a steady tutorial pace: Next, switch to Gmail in your browser. Click the Settings gear icon in the top right corner, then click See all settings."
+  },
+  {
+    "id": "add-forwarding",
+    "step": "03",
+    "title": "Add forwarding address",
+    "caption": "Open the Forwarding and POP/IMAP tab, click Add a forwarding address, paste your Apply Radar address, and click Next then Proceed.",
+    "narration": "Speak clearly, warmly, and naturally at a steady tutorial pace: Open the Forwarding and POP IMAP tab at the top. Click Add a forwarding address, paste your Apply Radar address into the box, then click Next and Proceed."
+  },
+  {
+    "id": "confirm-code",
+    "step": "04",
+    "title": "Confirm inside Apply Radar",
+    "caption": "Return to Apply Radar—Gmail's confirmation link and 9-digit code appear automatically. Click Confirm to verify.",
+    "narration": "Speak clearly, warmly, and naturally at a steady tutorial pace: Google immediately sends a verification email. Switch back to Apply Radar, where your nine digit code and confirmation link appear right on the page. Click Confirm to verify the connection."
+  },
+  {
+    "id": "filter-job-mail",
+    "step": "05",
+    "title": "Filter only job emails",
+    "caption": "In Gmail Filters, create a filter for 'application OR interview OR offer' and check Forward it to Apply Radar.",
+    "narration": "Speak clearly, warmly, and naturally at a steady tutorial pace: To keep personal emails private, go to Filters and Blocked Addresses in Gmail and click Create a new filter. Enter application, OR interview, OR offer, click Create filter, and check Forward it to your Apply Radar address."
+  },
+  {
+    "id": "auto-tracked",
+    "step": "06",
+    "title": "Automatic tracking live",
+    "caption": "Every job reply now updates your Apply Radar workspace, schedules 14-day follow-ups, and prepares your interview brief.",
+    "narration": "Speak clearly, warmly, and naturally at a steady tutorial pace: That is it. Whenever a recruiter replies with an application confirmation or interview invite, Apply Radar logs the role automatically, sets your fourteen day follow-up reminder, and prepares your interview brief."
+  }
+]

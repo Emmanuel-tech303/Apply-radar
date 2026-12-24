@@ -17,7 +17,7 @@ import {
   GmailBadgeIcon,
   YahooBadgeIcon,
 } from "@/components/custom-icons";
-import { EmailSetup3DVideo } from "@/components/email-setup-3d-video";
+import { EmailSetupModalPlayer } from "@/components/email-setup-modal-player";
 
 type LinkedEmail = {
   id: string;
@@ -347,40 +347,32 @@ export default function SettingsPage() {
           )}
         </section>
 
-        {/* 2. Optional Narrated Explainer Video — User Chooses When to Watch */}
+        {/* 2. Optional Narrated Explainer Video — Opens as Modal Above Page */}
         <section className="settings-card settings-wide explainer-optin-card">
           <div className="explainer-optin-head">
             <div>
-              <div className="card-kicker">OPTIONAL VISUAL WALKTHROUGH</div>
-              <h2>Prefer to watch how it works?</h2>
+              <div className="card-kicker">OPTIONAL VIDEO WALKTHROUGH</div>
+              <h2>Prefer to watch where to click?</h2>
               <p>
-                Play our 42-second narrated explainer film showing every step
-                from copying your address to filtering job mail in Gmail.
+                Open our short narrated tutorial showing every exact click in
+                Apply Radar and Gmail—from copying your address to filtering
+                only job emails.
               </p>
             </div>
             <button
               type="button"
-              className={showVideo ? "secondary-button" : "primary-button"}
-              onClick={() => setShowVideo((open) => !open)}
-              aria-expanded={showVideo}
+              className="primary-button"
+              onClick={() => setShowVideo(true)}
             >
-              {showVideo ? (
-                <>
-                  <X size={15} /> Hide video
-                </>
-              ) : (
-                <>
-                  <Play size={15} /> Watch explainer video
-                </>
-              )}
+              <Play size={15} /> Watch explainer video
             </button>
           </div>
-          {showVideo && (
-            <div className="explainer-optin-body">
-              <EmailSetup3DVideo alias={alias} autoStart />
-            </div>
-          )}
         </section>
+
+        <EmailSetupModalPlayer
+          open={showVideo}
+          onClose={() => setShowVideo(false)}
+        />
 
         {/* 3. Reminder Email Settings */}
         <section className="settings-card settings-wide">

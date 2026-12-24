@@ -1,0 +1,53 @@
+{
+  "totalDurationSec": 81.466,
+  "scenes": [
+    {
+      "id": "copy-address",
+      "step": "01",
+      "title": "Copy your forwarding address",
+      "caption": "Open Email & Setup in Apply Radar and click Copy next to your private forwarding address.",
+      "startSec": 0.5,
+      "endSec": 12.371
+    },
+    {
+      "id": "gmail-settings",
+      "step": "02",
+      "title": "Open Gmail settings",
+      "caption": "In Gmail, click the Settings gear icon in the top-right corner, then click See all settings.",
+      "startSec": 12.371,
+      "endSec": 22.202
+    },
+    {
+      "id": "add-forwarding",
+      "step": "03",
+      "title": "Add forwarding address",
+      "caption": "Open the Forwarding and POP/IMAP tab, click Add a forwarding address, paste your Apply Radar address, and click Next then Proceed.",
+      "startSec": 22.202,
+      "endSec": 35.153
+    },
+    {
+      "id": "confirm-code",
+      "step": "04",
+      "title": "Confirm inside Apply Radar",
+      "caption": "Return to Apply Radar—Gmail's confirmation link and 9-digit code appear automatically. Click Confirm to verify.",
+      "startSec": 35.153,
+      "endSec": 48.584
+    },
+    {
+      "id": "filter-job-mail",
+      "step": "05",
+      "title": "Filter only job emails",
+      "caption": "In Gmail Filters, create a filter for 'application OR interview OR offer' and check Forward it to Apply Radar.",
+      "startSec": 48.584,
+      "endSec": 66.575
+    },
+    {
+      "id": "auto-tracked",
+      "step": "06",
+      "title": "Automatic tracking live",
+      "caption": "Every job reply now updates your Apply Radar workspace, schedules 14-day follow-ups, and prepares your interview brief.",
+      "startSec": 66.575,
+      "endSec": 81.466
+    }
+  ]
+}
