@@ -359,7 +359,10 @@ export default function ApplicationsPage() {
                   )}
                 </div>
                 <div className="gallery-card-foot">
-                  <Link href="/dashboard/prep" className="gallery-prep-link">
+                  <Link
+                    href={`/dashboard/prep?appId=${encodeURIComponent(application.id)}&mode=rejected`}
+                    className="gallery-prep-link"
+                  >
                     <BookOpen size={13} /> Turn into prep lesson <ArrowRight size={13} />
                   </Link>
                   <div className="gallery-card-actions">

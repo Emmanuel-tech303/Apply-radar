@@ -4,7 +4,7 @@ import { findPrepResources } from "@/lib/prep-search";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 type ProfileRow = { id: string; assigned_alias: string };
-type ApplicationRow = { id: string };
+type ApplicationRow = { id: string; job_role?: string };
 
 export interface InboundEmailInput {
   recipientAlias: string;
@@ -131,14 +131,32 @@ export async function processInboundJobEmail(
         )
       : [];
 
-  const existing = await supabaseAdmin<ApplicationRow[]>(
-    `applications?user_id=eq.${profile.id}&company_name=eq.${encodeURIComponent(parsed.companyName)}&job_role=eq.${encodeURIComponent(parsed.jobRole)}&select=id&limit=1`,
+  let existing = await supabaseAdmin<ApplicationRow[]>(
+    `applications?user_id=eq.${profile.id}&company_name=ilike.${encodeURIComponent(parsed.companyName)}&job_role=ilike.${encodeURIComponent(parsed.jobRole)}&select=id,job_role&limit=1`,
   );
+
+  // Fallback deduplication: if a follow-up/interview/rejection email omits the
+  // exact job title (or parses as "General application"), update the user's most
+  // recent application at the same company instead of creating a duplicate row.
+  if (
+    !existing[0] &&
+    parsed.companyName !== "Unknown Company" &&
+    (parsed.jobRole === "General application" || parsed.status !== "applied")
+  ) {
+    existing = await supabaseAdmin<ApplicationRow[]>(
+      `applications?user_id=eq.${profile.id}&company_name=ilike.${encodeURIComponent(parsed.companyName)}&order=last_updated_at.desc&select=id,job_role&limit=1`,
+    );
+  }
+
+  const effectiveJobRole =
+    existing[0]?.job_role && parsed.jobRole === "General application"
+      ? existing[0].job_role
+      : parsed.jobRole;
 
   const application = {
     user_id: profile.id,
     company_name: parsed.companyName,
-    job_role: parsed.jobRole,
+    job_role: effectiveJobRole,
     source: "email",
     status: parsed.status,
     last_updated_at: new Date().toISOString(),

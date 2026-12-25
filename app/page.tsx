@@ -25,7 +25,7 @@ export default function LandingPage() {
           <Link href="/login" className="landing-signin">
             Sign in
           </Link>
-          <Link href="/login" className="primary-button landing-cta-sm">
+          <Link href="/login?mode=signup" className="primary-button landing-cta-sm">
             Start free <ArrowRight size={14} />
           </Link>
         </nav>
@@ -43,7 +43,7 @@ export default function LandingPage() {
             follow-up, and interview brief stays neatly organized.
           </p>
           <div className="landing-hero-actions">
-            <Link href="/login" className="primary-button landing-cta-lg">
+            <Link href="/login?mode=signup" className="primary-button landing-cta-lg">
               Create your free account <ArrowRight size={16} />
             </Link>
             <InstallAppButton variant="secondary" label="Install app" />
@@ -210,7 +210,7 @@ export default function LandingPage() {
             Free to use, open source, and built to keep your focus on the
             conversations that matter.
           </p>
-          <Link href="/login" className="primary-button landing-cta-lg">
+          <Link href="/login?mode=signup" className="primary-button landing-cta-lg">
             Get started free <ArrowRight size={16} />
           </Link>
         </section>

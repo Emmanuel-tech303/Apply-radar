@@ -16,7 +16,7 @@ function firstAddress(value: string): string {
   return (match?.[0] ?? value).trim().toLowerCase();
 }
 
-export default {
+const emailWorker = {
   async email(message: EmailMessage, env: Env): Promise<void> {
     const recipientAlias = firstAddress(message.to);
     const parsed = await new PostalMime().parse(message.raw);
@@ -69,3 +69,5 @@ export default {
       throw new Error(`Apply Radar reminder job returned ${response.status}`);
   },
 };
+
+export default emailWorker;

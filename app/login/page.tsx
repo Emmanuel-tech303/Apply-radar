@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { RadarLogoIcon } from "@/components/custom-icons";
@@ -12,7 +12,15 @@ type LoginField = "name" | "email" | "password";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [mode, setMode] = useState<"signup" | "login">("login");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") {
+      const timer = window.setTimeout(() => setMode("signup"), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

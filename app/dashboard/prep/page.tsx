@@ -160,10 +160,19 @@ export default function PrepPage() {
       if (!result.data?.length) return;
       const saved = result.data as SavedApplication[];
       setApplications(saved);
+      const urlParams = new URLSearchParams(window.location.search);
+      const requestedAppId = urlParams.get("appId");
+      const requestedMode = urlParams.get("mode");
       const focus =
-        saved.find((item) => item.status === "interview") ?? saved[0];
+        (requestedAppId
+          ? saved.find((item) => item.id === requestedAppId)
+          : undefined) ??
+        saved.find((item) => item.status === "interview") ??
+        saved[0];
       const nextMode: PrepStatus =
-        focus.status === "rejected" ? "rejected" : "interview";
+        requestedMode === "rejected" || focus.status === "rejected"
+          ? "rejected"
+          : "interview";
       setSelectedId(focus.id);
       setRole(focus.job_role);
       setCompany(focus.company_name);
