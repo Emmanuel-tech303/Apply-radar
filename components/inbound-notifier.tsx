@@ -144,6 +144,32 @@ export function InboundNotifier() {
             }
           });
       }, 25_000);
+
+      // 3. Check for due 14-day follow-ups once per session as an in-app safety net
+      if (!sessionStorage.getItem("applyradar:followup-nudged")) {
+        void client
+          .from("followups")
+          .select("id,scheduled_for,applications(company_name,job_role,status)")
+          .eq("is_sent", false)
+          .lte("scheduled_for", new Date().toISOString())
+          .limit(1)
+          .then(({ data: dueRows }) => {
+            if (!active || !dueRows?.length) return;
+            const first = dueRows[0] as unknown as {
+              id: string;
+              applications: { company_name: string; job_role: string; status: string } | null;
+            };
+            if (first.applications?.status === "applied") {
+              sessionStorage.setItem("applyradar:followup-nudged", "1");
+              setToast({
+                id: first.id,
+                company: first.applications.company_name,
+                role: `${first.applications.job_role} — 14-day follow-up due`,
+                status: "followup",
+              });
+            }
+          });
+      }
     });
 
     return () => {
@@ -165,17 +191,29 @@ export function InboundNotifier() {
         <Bell size={16} />
       </span>
       <div className="inbound-toast-copy">
-        <strong>We received your email · {toast.company}</strong>
+        <strong>
+          {toast.status === "followup"
+            ? `14-day reminder · ${toast.company}`
+            : `We received your email · ${toast.company}`}
+        </strong>
         <span>
-          {toast.role} updated to{" "}
-          <b>{statusCopy[toast.status] ?? toast.status}</b>.
+          {toast.status === "followup" ? (
+            toast.role
+          ) : (
+            <>
+              {toast.role} updated to{" "}
+              <b>{statusCopy[toast.status] ?? toast.status}</b>.
+            </>
+          )}
         </span>
       </div>
       <Link
         href={
-          toast.status === "interview"
-            ? "/dashboard/prep"
-            : "/dashboard/applications"
+          toast.status === "followup"
+            ? "/dashboard/followups"
+            : toast.status === "interview"
+              ? "/dashboard/prep"
+              : "/dashboard/applications"
         }
         className="inbound-toast-link"
         onClick={() => setToast(null)}

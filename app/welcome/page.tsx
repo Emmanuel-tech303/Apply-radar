@@ -114,7 +114,7 @@ export default function WelcomePage() {
         </div>
       </section>
       <div className="auth-bottom">
-        © 2026 Apply Radar <span>·</span> Your search, at your pace.
+        © 2026 Aemmanuel <span>·</span> Your search, at your pace.
       </div>
       <QuickAddModal />
     </main>

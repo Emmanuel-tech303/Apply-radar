@@ -144,6 +144,6 @@ export default function LoginPage() {
       <div className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to Apply Radar?"}<button onClick={() => { setDone(false); setMode(mode === "signup" ? "login" : "signup"); }}>{mode === "signup" ? "Sign in" : "Create an account"}</button></div>
       <div className="auth-footnote">Free to start <span>·</span> Made for the ones who keep going</div>
     </section>
-    <div className="auth-bottom">© 2026 Apply Radar <span>·</span> Your search, at your pace.</div>
+    <div className="auth-bottom">© 2026 Aemmanuel <span>·</span> Your search, at your pace.</div>
   </main>;
 }

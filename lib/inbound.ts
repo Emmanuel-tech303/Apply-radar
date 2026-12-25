@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { parseJobEmail } from "@/lib/parser";
 import { findPrepResources } from "@/lib/prep-search";
+import { sendPushToUser } from "@/lib/push";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 type ProfileRow = { id: string; assigned_alias: string };
@@ -184,9 +185,28 @@ export async function processInboundJobEmail(
     });
   }
 
+  const applicationId = saved[0]?.id ?? existing[0]?.id;
+
+  // Send background PWA push alert so users know immediately without checking email
+  const statusLabels: Record<string, string> = {
+    applied: "Applied",
+    interview: "Interview",
+    offer: "Offer",
+    rejected: "Gallery of Trying",
+  };
+  await sendPushToUser(profile.id, {
+    title: `Apply Radar saw your email · ${parsed.companyName}`,
+    body: `${effectiveJobRole} updated to ${statusLabels[parsed.status] ?? parsed.status}.`,
+    url:
+      parsed.status === "interview"
+        ? "/dashboard/prep"
+        : "/dashboard/applications",
+    tag: `inbound-${applicationId ?? Date.now()}`,
+  }).catch(() => {});
+
   return {
     ok: true as const,
-    applicationId: saved[0]?.id ?? existing[0]?.id,
+    applicationId,
     status: parsed.status,
     company: parsed.companyName,
     resources,

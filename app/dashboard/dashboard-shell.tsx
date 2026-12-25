@@ -52,6 +52,39 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     const permission = await Notification.requestPermission();
     setNotifState(permission);
+    if (permission !== "granted") return;
+
+    // Register background Web Push subscription if VAPID public key is configured
+    const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+    if (!vapidKey || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const padding = "=".repeat((4 - (vapidKey.length % 4)) % 4);
+        const base64 = (vapidKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+        const raw = window.atob(base64);
+        const appServerKey = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) appServerKey[i] = raw.charCodeAt(i);
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey,
+        });
+      }
+      const client = getSupabaseBrowserClient();
+      const { data: auth } = (await client?.auth.getSession()) ?? { data: { session: null } };
+      if (!auth.session) return;
+      await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${auth.session.access_token}`,
+        },
+        body: JSON.stringify(sub.toJSON()),
+      });
+    } catch {
+      /* Fallback to in-app / foreground notifications if push manager is restricted */
+    }
   }
 
   useEffect(() => {

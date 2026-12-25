@@ -33,7 +33,7 @@ export default function LandingPage() {
 
       <main className="landing-main">
         <section className="landing-hero">
-          <p className="landing-kicker">Open-source job search workspace</p>
+          <p className="landing-kicker">Your calm job search workspace</p>
           <h1>
             Your job search, <em>finally calm.</em>
           </h1>
@@ -131,7 +131,7 @@ export default function LandingPage() {
                 <Check size={14} /> Remove forwarding anytime
               </li>
               <li>
-                <Check size={14} /> Free &amp; MIT open source
+                <Check size={14} /> Free to start · Private by design
               </li>
             </ul>
           </article>
@@ -207,8 +207,8 @@ export default function LandingPage() {
         <section className="landing-closing">
           <h2>Ready for a calmer job search?</h2>
           <p>
-            Free to use, open source, and built to keep your focus on the
-            conversations that matter.
+            Built to keep your focus on the conversations that matter—without
+            constantly refreshing your inbox.
           </p>
           <Link href="/login?mode=signup" className="primary-button landing-cta-lg">
             Get started free <ArrowRight size={16} />
@@ -217,7 +217,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="landing-footer">
-        <span>© 2026 Apply Radar · MIT Open Source</span>
+        <span>© 2026 Aemmanuel · Apply Radar</span>
         <span>Made for the ones who keep going</span>
       </footer>
     </div>
