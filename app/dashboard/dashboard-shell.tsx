@@ -9,7 +9,6 @@ import {
   BookOpen,
   BriefcaseBusiness,
   Clock3,
-  Download,
   Home,
   LogOut,
   Mail,
@@ -20,6 +19,7 @@ import {
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { RadarLogoIcon } from "@/components/custom-icons";
 import { InboundNotifier } from "@/components/inbound-notifier";
+import { InstallAppButton } from "@/components/install-app-button";
 import { WorkspaceBreadcrumb } from "./breadcrumb";
 import { QuickAddModal } from "./quick-add-modal";
 import { QuickAddTrigger } from "./quick-add-trigger";
@@ -33,36 +33,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [count, setCount] = useState(0);
   const [authState, setAuthState] = useState<"checking" | "signed_in">("checking");
   const [initials, setInitials] = useState("A");
-  const [canInstall, setCanInstall] = useState(false);
   const [notifState, setNotifState] = useState<"default" | "granted" | "denied" | "unsupported">("default");
 
   useEffect(() => {
-    const syncInstall = () => setCanInstall(Boolean(window.__applyRadarInstallPrompt));
     const timer = window.setTimeout(() => {
-      syncInstall();
       if ("Notification" in window) {
         setNotifState(Notification.permission);
       } else {
         setNotifState("unsupported");
       }
     }, 0);
-    window.addEventListener("applyradar:install-ready", syncInstall);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("applyradar:install-ready", syncInstall);
     };
   }, []);
-
-  async function installPwa() {
-    const promptEvent = window.__applyRadarInstallPrompt;
-    if (!promptEvent) return;
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    if (choice.outcome === "accepted") {
-      window.__applyRadarInstallPrompt = null;
-      setCanInstall(false);
-    }
-  }
 
   async function enableNotifications() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
@@ -268,16 +252,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </button>
           <WorkspaceBreadcrumb current={pageTitle} />
           <div className="topbar-actions">
-            {canInstall && (
-              <button
-                type="button"
-                className="topbar-pill-btn"
-                onClick={() => void installPwa()}
-                title="Install Apply Radar app"
-              >
-                <Download size={14} /> <span>Install app</span>
-              </button>
-            )}
+            <InstallAppButton variant="pill" label="Install" />
             {notifState !== "unsupported" && notifState !== "denied" && (
               <button
                 type="button"

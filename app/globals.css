@@ -4549,3 +4549,71 @@ textarea {
     display: none;
   }
 }
+
+/* Universal Install App Button & Device Guide Modal */
+.install-secondary-btn {
+  height: 46px;
+  padding: 0 20px;
+  font-size: 14.5px;
+}
+
+.install-always-visible {
+  background: var(--pine-soft);
+  border-color: #b7d2c6;
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.install-always-visible span {
+  display: inline !important;
+}
+
+.install-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.install-guide-head h2 {
+  font-size: 19px;
+  margin: 0 0 2px;
+  color: var(--pine);
+}
+
+.install-guide-head p {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.install-platform-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.install-platform-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.install-platform-tabs button.active {
+  background: var(--pine);
+  color: #ffffff;
+}

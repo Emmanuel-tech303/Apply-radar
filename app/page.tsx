@@ -6,6 +6,7 @@ import {
   InterviewGuideIcon,
   RadarLogoIcon,
 } from "@/components/custom-icons";
+import { InstallAppButton } from "@/components/install-app-button";
 
 export default function LandingPage() {
   return (
@@ -45,6 +46,7 @@ export default function LandingPage() {
             <Link href="/login" className="primary-button landing-cta-lg">
               Create your free account <ArrowRight size={16} />
             </Link>
+            <InstallAppButton variant="secondary" label="Install app" />
             <a href="#bento-tour" className="secondary-button landing-secondary-lg">
               Explore how it works
             </a>
