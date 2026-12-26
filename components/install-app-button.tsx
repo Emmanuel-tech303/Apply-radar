@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Download, Monitor, Share, Smartphone, X } from "lucide-react";
 import { RadarLogoIcon } from "@/components/custom-icons";
+import { ModalDialog } from "@/components/modal-dialog";
 
 type Platform = "ios" | "android" | "desktop";
 
@@ -88,20 +89,13 @@ export function InstallAppButton({
         <span>{label}</span>
       </button>
 
-      {showGuide && (
-        <div
-          className="provider-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowGuide(false);
-          }}
-        >
-          <section
-            className="provider-modal install-guide-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="install-guide-title"
-          >
+      <ModalDialog
+        open={showGuide}
+        onClose={() => setShowGuide(false)}
+        ariaLabelledBy="install-guide-title"
+        className="provider-dialog-shell"
+      >
+        <div className="provider-modal install-guide-modal">
             <button
               type="button"
               className="provider-close"
@@ -215,9 +209,8 @@ export function InstallAppButton({
                 </div>
               </div>
             )}
-          </section>
         </div>
-      )}
+      </ModalDialog>
     </>
   );
 }

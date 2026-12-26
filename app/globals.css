@@ -4617,3 +4617,105 @@ textarea {
   background: var(--pine);
   color: #ffffff;
 }
+
+/* ==========================================================================
+   Modern Web Guidance: Native Top-Layer <dialog>, Scroll Containment & :user-invalid
+   ========================================================================== */
+
+dialog.native-modal-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  margin: auto;
+  max-width: min(94vw, 960px);
+  max-height: 92vh;
+  overflow: auto;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.native-modal-dialog {
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+dialog.native-modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.native-modal-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.native-modal-dialog[open]:where(:not([data-closing])) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.native-modal-dialog[open]:where(:not([data-closing])) {
+    transform: translateY(0) scale(1);
+  }
+  @starting-style {
+    dialog.native-modal-dialog[open]:where(:not([data-closing])) {
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+}
+
+dialog.native-modal-dialog::backdrop {
+  background-color: rgba(15, 29, 24, 0);
+  backdrop-filter: blur(0px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.native-modal-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(15, 29, 24, 0.56);
+  backdrop-filter: blur(6px);
+}
+
+@starting-style {
+  dialog.native-modal-dialog[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgba(15, 29, 24, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.native-modal-dialog,
+  dialog.native-modal-dialog::backdrop {
+    transition-duration: 0.1s;
+  }
+}
+
+dialog.provider-dialog-shell {
+  max-width: min(94vw, 480px);
+  width: 100%;
+}
+
+dialog.video-modal-dialog {
+  max-width: min(94vw, 960px);
+  width: 100%;
+}
+
+/* Defer validation styling until after user interaction */
+.form-field input:user-invalid,
+.form-field textarea:user-invalid,
+.password-input-wrap:has(input:user-invalid) {
+  border-color: #c2410c;
+}
+
+.form-field input:user-valid,
+.password-input-wrap:has(input:user-valid) {
+  border-color: var(--sage);
+}

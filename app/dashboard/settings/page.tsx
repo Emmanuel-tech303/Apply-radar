@@ -18,6 +18,7 @@ import {
   YahooBadgeIcon,
 } from "@/components/custom-icons";
 import { EmailSetupModalPlayer } from "@/components/email-setup-modal-player";
+import { ModalDialog } from "@/components/modal-dialog";
 
 type LinkedEmail = {
   id: string;
@@ -258,15 +259,14 @@ export default function SettingsPage() {
             </button>
           </div>
 
-          {provider && (
-            <div className="provider-overlay" onClick={() => setProvider(null)}>
-              <section
-                className="provider-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-label={`${provider === "gmail" ? "Gmail" : "Yahoo Mail"} forwarding setup`}
-                onClick={(event) => event.stopPropagation()}
-              >
+          <ModalDialog
+            open={Boolean(provider)}
+            onClose={() => setProvider(null)}
+            ariaLabel={`${provider === "gmail" ? "Gmail" : "Yahoo Mail"} forwarding setup`}
+            className="provider-dialog-shell"
+          >
+            {provider && (
+              <div className="provider-modal">
                 <button
                   className="provider-close"
                   aria-label="Close instructions"
@@ -361,9 +361,9 @@ export default function SettingsPage() {
                     <ExternalLink size={12} />
                   </a>
                 </div>
-              </section>
-            </div>
-          )}
+              </div>
+            )}
+          </ModalDialog>
         </section>
 
         {/* 2. Optional Narrated Explainer Video — Opens as Modal Above Page */}

@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { RadarLogoIcon } from "@/components/custom-icons";
+import { ModalDialog } from "@/components/modal-dialog";
 
 type Chapter = {
   id: string;
@@ -67,32 +68,18 @@ export function EmailSetupModalPlayer({
       });
   }, []);
 
-  // Lock background scroll & support ESC close while modal is open
   useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-
     const video = videoRef.current;
-    if (video) {
+    if (!video) return;
+    if (open) {
       video.currentTime = 0;
       void video.play().catch(() => {
         setPlaying(false);
       });
+    } else {
+      video.pause();
     }
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-      video?.pause();
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [open]);
 
   let activeIndex = 0;
   for (let i = 0; i < chapters.length; i++) {
@@ -153,19 +140,13 @@ export function EmailSetupModalPlayer({
   }
 
   return (
-    <div
-      className="video-modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      ariaLabelledBy="video-modal-title"
+      className="video-modal-dialog"
     >
-      <section
-        className="video-modal-shell"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="video-modal-title"
-      >
+      <div className="video-modal-shell">
         <header className="video-modal-header">
           <div className="video-modal-title-group">
             <span className="brand-mark video-modal-mark">
@@ -288,7 +269,7 @@ export function EmailSetupModalPlayer({
             </button>
           ))}
         </div>
-      </section>
-    </div>
+      </div>
+    </ModalDialog>
   );
 }

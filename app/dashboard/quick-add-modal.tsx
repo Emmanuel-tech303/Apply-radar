@@ -141,15 +141,24 @@ export function QuickAddModal() {
   }
 
   function closeFromBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) event.currentTarget.close();
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    if (event.target !== event.currentTarget) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const inside =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width;
+    if (!inside) event.currentTarget.close();
   }
 
   return (
     <dialog
       ref={dialogRef}
-      className="quick-add-dialog"
+      className="native-modal-dialog quick-add-dialog"
       aria-labelledby="quick-add-title"
       onClick={closeFromBackdrop}
+      {...({ closedby: "any" } as Record<string, string>)}
     >
       <form
         ref={formRef}
