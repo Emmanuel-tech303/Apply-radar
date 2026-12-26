@@ -67,6 +67,11 @@ export function ModalDialog({
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -85,7 +90,7 @@ export function ModalDialog({
 
     const handleClose = () => {
       dialog.removeAttribute("data-closing");
-      onClose();
+      onCloseRef.current();
     };
 
     // Route native cancel (Esc / closedby light-dismiss) through exit animation fallback
@@ -119,7 +124,7 @@ export function ModalDialog({
       dialog.removeEventListener("cancel", handleCancel);
       dialog.removeEventListener("click", handleClick);
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <dialog

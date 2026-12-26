@@ -51,6 +51,7 @@ export function EmailSetupModalPlayer({
   onClose: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const wasOpenRef = useRef(false);
   const [chapters, setChapters] = useState<Chapter[]>(DEFAULT_CHAPTERS);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -71,12 +72,14 @@ export function EmailSetupModalPlayer({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    if (open) {
+    if (open && !wasOpenRef.current) {
+      wasOpenRef.current = true;
       video.currentTime = 0;
       void video.play().catch(() => {
         setPlaying(false);
       });
-    } else {
+    } else if (!open && wasOpenRef.current) {
+      wasOpenRef.current = false;
       video.pause();
     }
   }, [open]);
@@ -173,9 +176,10 @@ export function EmailSetupModalPlayer({
             className="video-modal-el"
             src="/videos/connect-email-guide.mp4"
             playsInline
-            preload="metadata"
+            preload="auto"
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
           />

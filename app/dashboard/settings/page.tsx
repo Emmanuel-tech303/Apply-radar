@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -67,15 +67,35 @@ export default function SettingsPage() {
             .order("created_at", { ascending: false }),
         ]);
         if (!active) return;
-        if (profile.data?.assigned_alias) setAlias(profile.data.assigned_alias);
-        if (profile.data?.forwarding_verification_code)
-          setVerificationCode(profile.data.forwarding_verification_code);
-        if (profile.data?.forwarding_verification_link)
-          setVerificationLink(profile.data.forwarding_verification_link);
-        if (linked.data) setLinkedEmails(linked.data as LinkedEmail[]);
+        const nextAlias = profile.data?.assigned_alias ?? "";
+        const nextCode = profile.data?.forwarding_verification_code ?? "";
+        const nextLink = profile.data?.forwarding_verification_link ?? "";
+        if (nextAlias) setAlias((curr) => (curr === nextAlias ? curr : nextAlias));
+        if (nextCode)
+          setVerificationCode((curr) => (curr === nextCode ? curr : nextCode));
+        if (nextLink)
+          setVerificationLink((curr) => (curr === nextLink ? curr : nextLink));
+        if (linked.data) {
+          const nextLinked = linked.data as LinkedEmail[];
+          setLinkedEmails((curr) =>
+            curr.length === nextLinked.length &&
+            curr.every(
+              (item, i) =>
+                item.id === nextLinked[i].id &&
+                item.email_address === nextLinked[i].email_address &&
+                item.is_verified === nextLinked[i].is_verified,
+            )
+              ? curr
+              : nextLinked,
+          );
+        }
       };
       await loadProfile();
-      timer = window.setInterval(() => void loadProfile(), 5000);
+      timer = window.setInterval(() => {
+        if (document.visibilityState === "visible") {
+          void loadProfile();
+        }
+      }, 5000);
     });
     return () => {
       active = false;
@@ -136,6 +156,9 @@ export default function SettingsPage() {
     }
     setBusy(false);
   }
+
+  const handleCloseProvider = useCallback(() => setProvider(null), []);
+  const handleCloseVideo = useCallback(() => setShowVideo(false), []);
 
   const connectedReminder = linkedEmails.find(
     (item) => item.email_address.toLowerCase() === accountEmail.toLowerCase(),
@@ -261,7 +284,7 @@ export default function SettingsPage() {
 
           <ModalDialog
             open={Boolean(provider)}
-            onClose={() => setProvider(null)}
+            onClose={handleCloseProvider}
             ariaLabel={`${provider === "gmail" ? "Gmail" : "Yahoo Mail"} forwarding setup`}
             className="provider-dialog-shell"
           >
@@ -390,7 +413,7 @@ export default function SettingsPage() {
 
         <EmailSetupModalPlayer
           open={showVideo}
-          onClose={() => setShowVideo(false)}
+          onClose={handleCloseVideo}
         />
 
         {/* 3. Reminder Email Settings */}
