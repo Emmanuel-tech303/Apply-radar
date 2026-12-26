@@ -58,6 +58,7 @@ export default function DashboardHome() {
         const data = (await res.json()) as {
           fullName?: string | null;
           email?: string;
+          totalCount?: number;
           applications?: RecentApp[];
           dueFollowups?: DueFollowup[];
         };
@@ -69,6 +70,13 @@ export default function DashboardHome() {
         setDisplayName(firstName);
         if (data.applications) setApps(data.applications);
         if (data.dueFollowups) setDueFollowups(data.dueFollowups);
+        if (typeof data.totalCount === "number") {
+          window.dispatchEvent(
+            new CustomEvent("applyradar:count-updated", {
+              detail: data.totalCount,
+            }),
+          );
+        }
       } catch {
         /* Keep calm empty state on transient errors */
       } finally {

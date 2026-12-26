@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type SubmitEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type SubmitEvent } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ModalDialog } from "@/components/modal-dialog";
 import { QuickApplicationSchema } from "@/lib/validation";
 import { QuickAddTrigger } from "../quick-add-trigger";
 
@@ -255,6 +256,10 @@ export default function ApplicationsPage() {
     window.dispatchEvent(new Event("applyradar:application-added"));
   }
 
+  const handleCloseEdit = useCallback(() => {
+    if (!busy) setEditing(null);
+  }, [busy]);
+
   return (
     <section className="subpage route-page applications-page">
       <div className="subpage-heading">
@@ -465,19 +470,17 @@ export default function ApplicationsPage() {
         )}
       </div>
 
-      {editing && (
-        <div
-          className="record-modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !busy) setEditing(null);
-          }}
-        >
+      <ModalDialog
+        open={Boolean(editing)}
+        onClose={handleCloseEdit}
+        ariaLabelledBy="edit-application-title"
+        className="record-dialog-shell"
+      >
+        {editing && (
           <form
             className="record-modal"
             noValidate
             onSubmit={(event) => void saveEdit(event)}
-            aria-labelledby="edit-application-title"
           >
             <div className="record-modal-heading">
               <div>
@@ -489,7 +492,7 @@ export default function ApplicationsPage() {
                 className="record-modal-close"
                 aria-label="Close editor"
                 disabled={busy}
-                onClick={() => setEditing(null)}
+                onClick={handleCloseEdit}
               >
                 <X size={17} />
               </button>
@@ -611,7 +614,7 @@ export default function ApplicationsPage() {
                 type="button"
                 className="secondary-button"
                 disabled={busy}
-                onClick={() => setEditing(null)}
+                onClick={handleCloseEdit}
               >
                 Cancel
               </button>
@@ -620,8 +623,8 @@ export default function ApplicationsPage() {
               </button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </section>
   );
 }

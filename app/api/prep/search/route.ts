@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   findPrepResources,
   generateInterviewBrief,
@@ -17,6 +18,14 @@ export async function GET(request: Request) {
     return NextResponse.json(
       { error: "Sign in to search preparation resources." },
       { status: 401 },
+    );
+  }
+
+  const limit = checkRateLimit(`prep:${session.user.id}`, 30, 5 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many prep searches right now. Try again in a moment." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
     );
   }
 

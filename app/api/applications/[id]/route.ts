@@ -1,18 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { auth } from "@/auth";
 import { syncApplicationFollowup } from "@/lib/followups";
 import { databaseConfigured, prisma } from "@/lib/prisma";
-
-const PatchApplicationSchema = z.object({
-  company_name: z.string().trim().min(1).max(100).optional(),
-  job_role: z.string().trim().min(1).max(120).optional(),
-  status: z.enum(["applied", "interview", "offer", "rejected"]).optional(),
-  job_url: z.string().trim().max(2000).nullable().optional(),
-  user_notes: z.string().trim().max(1500).nullable().optional(),
-  prep_resources: z.array(z.unknown()).optional(),
-});
+import { PatchApplicationSchema, UuidSchema } from "@/lib/validation";
 
 export async function PATCH(
   request: Request,
@@ -28,6 +19,9 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
+  if (!UuidSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Invalid application ID." }, { status: 400 });
+  }
   const json: unknown = await request.json().catch(() => null);
   const parsed = PatchApplicationSchema.safeParse(json);
   if (!parsed.success) {
@@ -123,6 +117,9 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
+  if (!UuidSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Invalid application ID." }, { status: 400 });
+  }
 
   try {
     const deleted = await prisma.application.deleteMany({

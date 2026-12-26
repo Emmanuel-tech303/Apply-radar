@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { databaseConfigured, prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { SignUpSchema } from "@/lib/validation";
 
 function buildAssignedAlias(email: string, userId: string): string {
@@ -20,6 +21,15 @@ function buildAssignedAlias(email: string, userId: string): string {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`register:${ip}`, 8, 15 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many sign-up attempts. Please wait a few minutes and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   if (!databaseConfigured()) {
     return NextResponse.json(
       { error: "Database is not configured. Set DATABASE_URL in your environment." },

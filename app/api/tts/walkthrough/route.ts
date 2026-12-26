@@ -1,7 +1,20 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { synthesizeSceneWav, WALKTHROUGH_SCENES } from "@/lib/tts";
 
 export async function GET(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const limit = checkRateLimit(`tts:${session.user.id}`, 12, 10 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(

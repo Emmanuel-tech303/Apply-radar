@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { databaseConfigured, prisma } from "@/lib/prisma";
+import { UuidSchema } from "@/lib/validation";
 
 const PatchFollowupSchema = z.object({
   is_sent: z.boolean().optional(),
@@ -22,6 +23,9 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
+  if (!UuidSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Invalid reminder ID." }, { status: 400 });
+  }
   const json: unknown = await request.json().catch(() => null);
   const parsed = PatchFollowupSchema.safeParse(json);
   if (!parsed.success) {

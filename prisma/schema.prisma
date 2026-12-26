@@ -68,6 +68,7 @@ model Followup {
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@index([scheduledFor, isSent], map: "followups_due_idx")
+  @@index([applicationId, isSent], map: "followups_application_open_idx")
   @@map("followups")
 }
 

@@ -66,14 +66,24 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         /* Ignore transient count fetch errors */
       }
     };
-    void loadCount();
-    const refresh = () => void loadCount();
+    const onCountUpdated = (event: Event) => {
+      const next = (event as CustomEvent<number>).detail;
+      if (typeof next === "number") setCount(next);
+    };
+    if (pathname !== "/dashboard") {
+      void loadCount();
+    }
+    const refresh = () => {
+      if (pathname !== "/dashboard") void loadCount();
+    };
+    window.addEventListener("applyradar:count-updated", onCountUpdated);
     window.addEventListener("applyradar:application-added", refresh);
     return () => {
       active = false;
+      window.removeEventListener("applyradar:count-updated", onCountUpdated);
       window.removeEventListener("applyradar:application-added", refresh);
     };
-  }, [status]);
+  }, [status, pathname]);
 
   async function enableNotifications() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
