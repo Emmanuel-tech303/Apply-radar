@@ -13,7 +13,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { QuickApplicationSchema } from "@/lib/validation";
 import { QuickAddTrigger } from "../quick-add-trigger";
 
@@ -61,34 +60,28 @@ export default function ApplicationsPage() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Application | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [editErrors, setEditErrors] = useState<Partial<Record<EditField, string>>>({});
+  const [editErrors, setEditErrors] = useState<
+    Partial<Record<EditField, string>>
+  >({});
 
   async function loadApplications() {
-    const client = getSupabaseBrowserClient();
-    if (!client) {
-      setError("Connect Supabase to load your application records.");
+    try {
+      const res = await fetch("/api/applications", { cache: "no-store" });
+      const payload = (await res.json().catch(() => ({}))) as {
+        applications?: Application[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(payload.error ?? "Could not load applications.");
+      } else {
+        setApplications(payload.applications ?? []);
+        setError("");
+      }
+    } catch {
+      setError("Could not load applications.");
+    } finally {
       setLoading(false);
-      return;
     }
-    const { data: auth } = await client.auth.getUser();
-    if (!auth.user) {
-      setError("Sign in to view your applications.");
-      setLoading(false);
-      return;
-    }
-    const result = await client
-      .from("applications")
-      .select(
-        "id,company_name,job_role,status,source,created_at,last_updated_at,job_url,user_notes",
-      )
-      .eq("user_id", auth.user.id)
-      .order("created_at", { ascending: false });
-    if (result.error)
-      setError(
-        "Could not load applications. Check your Supabase schema and connection.",
-      );
-    else setApplications((result.data ?? []) as Application[]);
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -102,6 +95,7 @@ export default function ApplicationsPage() {
       window.removeEventListener("applyradar:application-added", refresh);
     };
   }, []);
+
   const filtered = useMemo(
     () =>
       applications.filter(
@@ -115,17 +109,13 @@ export default function ApplicationsPage() {
   );
 
   async function saveStageResources(
-    client: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>,
     application: Pick<Application, "id" | "company_name" | "job_role">,
     status: Status,
   ) {
     if (status !== "interview" && status !== "rejected") return;
     try {
-      const { data: auth } = await client.auth.getSession();
-      if (!auth.session) throw new Error("Sign in to search preparation resources.");
       const response = await fetch(
         `/api/prep/search?role=${encodeURIComponent(application.job_role)}&company=${encodeURIComponent(application.company_name)}&status=${status}`,
-        { headers: { Authorization: `Bearer ${auth.session.access_token}` } },
       );
       const payload = (await response.json()) as {
         resources?: unknown[];
@@ -133,11 +123,12 @@ export default function ApplicationsPage() {
       };
       if (!response.ok || !payload.resources)
         throw new Error(payload.error ?? "Resource search failed.");
-      const saved = await client
-        .from("applications")
-        .update({ prep_resources: payload.resources })
-        .eq("id", application.id);
-      if (saved.error) throw saved.error;
+      const saved = await fetch(`/api/applications/${application.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prep_resources: payload.resources }),
+      });
+      if (!saved.ok) throw new Error("Failed to save resources.");
     } catch {
       setError(
         `${labels[status]} status saved. Tailored resources will be generated when you open Prep Library.`,
@@ -146,15 +137,14 @@ export default function ApplicationsPage() {
   }
 
   async function changeStatus(application: Application, status: Status) {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
     setError("");
     const updatedAt = new Date().toISOString();
-    const result = await client
-      .from("applications")
-      .update({ status, last_updated_at: updatedAt })
-      .eq("id", application.id);
-    if (result.error) {
+    const res = await fetch(`/api/applications/${application.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) {
       setError("Could not update this application’s status.");
       return;
     }
@@ -165,7 +155,7 @@ export default function ApplicationsPage() {
           : item,
       ),
     );
-    await saveStageResources(client, application, status);
+    await saveStageResources(application, status);
   }
 
   function beginEdit(application: Application) {
@@ -197,7 +187,9 @@ export default function ApplicationsPage() {
         nextErrors[field] ??= issue.message;
       }
       setEditErrors(nextErrors);
-      document.getElementById(nextErrors.company ? "edit-company" : "edit-role")?.focus();
+      document
+        .getElementById(nextErrors.company ? "edit-company" : "edit-role")
+        ?.focus();
       return;
     }
     const jobUrl = draft.jobUrl.trim();
@@ -207,15 +199,12 @@ export default function ApplicationsPage() {
         if (parsed.protocol !== "https:" && parsed.protocol !== "http:")
           throw new Error();
       } catch {
-        setEditErrors({ jobUrl: "Enter a complete link beginning with http:// or https://." });
+        setEditErrors({
+          jobUrl: "Enter a complete link beginning with http:// or https://.",
+        });
         document.getElementById("edit-link")?.focus();
         return;
       }
-    }
-    const client = getSupabaseBrowserClient();
-    if (!client) {
-      setError("Supabase is not connected.");
-      return;
     }
     setBusy(true);
     setError("");
@@ -226,25 +215,23 @@ export default function ApplicationsPage() {
       status: draft.status,
       job_url: jobUrl || null,
       user_notes: validation.data.notes || null,
-      last_updated_at: updatedAt,
     };
-    const result = await client
-      .from("applications")
-      .update(update)
-      .eq("id", editing.id);
-    if (result.error) {
-      setError(
-        "Could not save these changes. Apply the application editing migration in Supabase, then try again.",
-      );
+    const res = await fetch(`/api/applications/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(update),
+    });
+    if (!res.ok) {
+      setError("Could not save these changes. Please try again.");
       setBusy(false);
       return;
     }
-    const updated = { ...editing, ...update };
+    const updated = { ...editing, ...update, last_updated_at: updatedAt };
     setApplications((current) =>
       current.map((item) => (item.id === editing.id ? updated : item)),
     );
     setEditing(null);
-    await saveStageResources(client, updated, draft.status);
+    await saveStageResources(updated, draft.status);
     setBusy(false);
   }
 
@@ -255,19 +242,17 @@ export default function ApplicationsPage() {
       )
     )
       return;
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
-    const result = await client
-      .from("applications")
-      .delete()
-      .eq("id", application.id);
-    if (result.error) {
+    const res = await fetch(`/api/applications/${application.id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
       setError("Could not delete this application.");
       return;
     }
     setApplications((current) =>
       current.filter((item) => item.id !== application.id),
     );
+    window.dispatchEvent(new Event("applyradar:application-added"));
   }
 
   return (
@@ -322,7 +307,9 @@ export default function ApplicationsPage() {
       {filter === "rejected" && !loading && (
         <section className="gallery-banner" aria-label="Gallery of Trying">
           <div>
-            <span className="bento-label bento-label-terra">GALLERY OF TRYING</span>
+            <span className="bento-label bento-label-terra">
+              GALLERY OF TRYING
+            </span>
             <h2>Every role here is proof you showed up.</h2>
             <p>
               Rejections aren’t dead ends—they’re reps, signal, and courage on
@@ -348,14 +335,20 @@ export default function ApplicationsPage() {
                     {application.company_name.charAt(0).toUpperCase()}
                   </span>
                   <span className="gallery-date">
-                    Tried {new Date(application.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                    Tried{" "}
+                    {new Date(application.created_at).toLocaleDateString(
+                      undefined,
+                      { month: "short", day: "numeric" },
+                    )}
                   </span>
                 </div>
                 <div className="gallery-card-body">
                   <h3>{application.company_name}</h3>
                   <p>{application.job_role}</p>
                   {application.user_notes && (
-                    <small className="gallery-note">{application.user_notes}</small>
+                    <small className="gallery-note">
+                      {application.user_notes}
+                    </small>
                   )}
                 </div>
                 <div className="gallery-card-foot">
@@ -363,7 +356,8 @@ export default function ApplicationsPage() {
                     href={`/dashboard/prep?appId=${encodeURIComponent(application.id)}&mode=rejected`}
                     className="gallery-prep-link"
                   >
-                    <BookOpen size={13} /> Turn into prep lesson <ArrowRight size={13} />
+                    <BookOpen size={13} /> Turn into prep lesson{" "}
+                    <ArrowRight size={13} />
                   </Link>
                   <div className="gallery-card-actions">
                     <button
@@ -414,7 +408,10 @@ export default function ApplicationsPage() {
                     aria-label={`Status for ${application.company_name}`}
                     value={application.status}
                     onChange={(event) =>
-                      void changeStatus(application, event.target.value as Status)
+                      void changeStatus(
+                        application,
+                        event.target.value as Status,
+                      )
                     }
                   >
                     {statuses.map((status) => (
@@ -512,14 +509,19 @@ export default function ApplicationsPage() {
                 maxLength={100}
                 value={draft.company}
                 onChange={(event) => {
-                  setEditErrors((current) => ({ ...current, company: undefined }));
+                  setEditErrors((current) => ({
+                    ...current,
+                    company: undefined,
+                  }));
                   setDraft((current) => ({
                     ...current,
                     company: event.target.value,
                   }));
                 }}
               />
-              <output id="edit-company-error" className="field-error">{editErrors.company}</output>
+              <output id="edit-company-error" className="field-error">
+                {editErrors.company}
+              </output>
             </div>
             <div className="form-field">
               <label htmlFor="edit-role">Role</label>
@@ -538,7 +540,9 @@ export default function ApplicationsPage() {
                   }));
                 }}
               />
-              <output id="edit-role-error" className="field-error">{editErrors.role}</output>
+              <output id="edit-role-error" className="field-error">
+                {editErrors.role}
+              </output>
             </div>
             <div className="form-field">
               <label htmlFor="edit-status">Status</label>
@@ -572,14 +576,19 @@ export default function ApplicationsPage() {
                 placeholder="https://…"
                 value={draft.jobUrl}
                 onChange={(event) => {
-                  setEditErrors((current) => ({ ...current, jobUrl: undefined }));
+                  setEditErrors((current) => ({
+                    ...current,
+                    jobUrl: undefined,
+                  }));
                   setDraft((current) => ({
                     ...current,
                     jobUrl: event.target.value,
                   }));
                 }}
               />
-              <output id="edit-link-error" className="field-error">{editErrors.jobUrl}</output>
+              <output id="edit-link-error" className="field-error">
+                {editErrors.jobUrl}
+              </output>
             </div>
             <div className="form-field">
               <label htmlFor="edit-notes">

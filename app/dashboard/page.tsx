@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Plus } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import {
   EmailForwardIcon,
   FollowupPulseIcon,
@@ -50,54 +49,31 @@ export default function DashboardHome() {
       setGreeting(
         hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening",
       );
-      const client = getSupabaseBrowserClient();
-      if (!client) {
+      try {
+        const res = await fetch("/api/dashboard", { cache: "no-store" });
+        if (!res.ok || !active) {
+          if (active) setLoading(false);
+          return;
+        }
+        const data = (await res.json()) as {
+          fullName?: string | null;
+          email?: string;
+          applications?: RecentApp[];
+          dueFollowups?: DueFollowup[];
+        };
+        if (!active) return;
+        const firstName =
+          data.fullName?.split(/\s+/)[0] ||
+          data.email?.split("@")[0] ||
+          "there";
+        setDisplayName(firstName);
+        if (data.applications) setApps(data.applications);
+        if (data.dueFollowups) setDueFollowups(data.dueFollowups);
+      } catch {
+        /* Keep calm empty state on transient errors */
+      } finally {
         if (active) setLoading(false);
-        return;
       }
-      const { data } = await client.auth.getSession();
-      const user = data.session?.user;
-      if (!user || !active) {
-        if (active) setLoading(false);
-        return;
-      }
-      const firstName =
-        typeof user.user_metadata.full_name === "string"
-          ? user.user_metadata.full_name.split(/\s+/)[0]
-          : (user.email?.split("@")[0] ?? "there");
-      setDisplayName(firstName);
-
-      const [profile, appRes, followupRes] = await Promise.all([
-        client.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
-        client
-          .from("applications")
-          .select("id,company_name,job_role,status,created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(50),
-        client
-          .from("followups")
-          .select("id,scheduled_for,applications(company_name,job_role,status)")
-          .eq("is_sent", false)
-          .order("scheduled_for", { ascending: true }),
-      ]);
-
-      if (!active) return;
-      if (profile.data?.full_name) {
-        setDisplayName(profile.data.full_name.split(/\s+/)[0]);
-      }
-      if (appRes.data) setApps(appRes.data as RecentApp[]);
-      if (followupRes.data) {
-        const nowMs = Date.now();
-        setDueFollowups(
-          (followupRes.data as unknown as DueFollowup[]).filter(
-            (item) =>
-              item.applications?.status === "applied" &&
-              new Date(item.scheduled_for).getTime() <= nowMs,
-          ),
-        );
-      }
-      setLoading(false);
     };
 
     const run = () => {
@@ -120,7 +96,6 @@ export default function DashboardHome() {
   return (
     <section className="subpage home-bento-page">
       <div className="bento-grid home-bento-grid">
-        {/* Hero Greeting Bento (Span 4, Deep Pine) */}
         <article className="bento-tile bento-span-4 bento-pine home-hero-tile">
           <span className="bento-label bento-label-light">TODAY’S FOCUS</span>
           <h1>
@@ -143,7 +118,6 @@ export default function DashboardHome() {
           </div>
         </article>
 
-        {/* Stacked Metric Bento (Span 2) */}
         <div className="bento-span-2 home-stat-stack">
           <Link href="/dashboard/applications" className="bento-stat-tile">
             <span>Active roles</span>
@@ -162,7 +136,6 @@ export default function DashboardHome() {
           </Link>
         </div>
 
-        {/* Recent Roles Bento (Span 4, Crisp White) */}
         <section className="bento-tile bento-span-4 bento-white">
           <div className="calm-card-head">
             <div>
@@ -207,7 +180,6 @@ export default function DashboardHome() {
           )}
         </section>
 
-        {/* Up Next Bento (Span 2, Warm Sand) */}
         <aside className="bento-tile bento-span-2 bento-sand home-next-tile">
           <span className="bento-label">UP NEXT</span>
           {nextDue?.applications ? (

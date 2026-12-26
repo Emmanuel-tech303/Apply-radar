@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useSession } from "next-auth/react";
 import { ArrowRight, BriefcaseBusiness, Play } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { QuickAddModal } from "@/app/dashboard/quick-add-modal";
 import { QuickAddTrigger } from "@/app/dashboard/quick-add-trigger";
 import {
@@ -33,19 +33,10 @@ const steps = [
 ];
 
 export default function WelcomePage() {
-  const [name, setName] = useState("");
+  const { data: session } = useSession();
   const [showVideo, setShowVideo] = useState(false);
-
-  useEffect(() => {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
-    void client.auth.getUser().then(({ data }) => {
-      const user = data.user;
-      if (!user) return;
-      const fullName = user.user_metadata.full_name;
-      if (typeof fullName === "string") setName(fullName.split(/\s+/)[0]);
-    });
-  }, []);
+  const handleCloseVideo = useCallback(() => setShowVideo(false), []);
+  const name = session?.user?.name?.split(/\s+/)[0] ?? "";
 
   return (
     <main className="auth-page welcome-page">
@@ -93,10 +84,7 @@ export default function WelcomePage() {
           </button>
         </div>
 
-        <EmailSetupModalPlayer
-          open={showVideo}
-          onClose={() => setShowVideo(false)}
-        />
+        <EmailSetupModalPlayer open={showVideo} onClose={handleCloseVideo} />
 
         <div className="welcome-actions">
           <QuickAddTrigger className="primary-button">

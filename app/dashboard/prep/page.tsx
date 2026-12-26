@@ -10,11 +10,7 @@ import {
   MessageSquareQuote,
   Search,
 } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
-import {
-  generateInterviewBrief,
-  type PrepStatus,
-} from "@/lib/prep-search";
+import { generateInterviewBrief, type PrepStatus } from "@/lib/prep-search";
 import { InterviewGuideIcon } from "@/components/custom-icons";
 
 type Resource = {
@@ -91,15 +87,8 @@ export default function PrepPage() {
     setError("");
     setResources([]);
     try {
-      const client = getSupabaseBrowserClient();
-      const { data: auth } = (await client?.auth.getSession()) ?? {
-        data: { session: null },
-      };
-      if (!auth.session)
-        throw new Error("Sign in to search preparation resources.");
       const response = await fetch(
         `/api/prep/search?role=${encodeURIComponent(cleanRole)}&company=${encodeURIComponent(employer.trim())}&status=${status}`,
-        { headers: { Authorization: `Bearer ${auth.session.access_token}` } },
       );
       const payload = (await response.json()) as {
         error?: string;
@@ -118,11 +107,12 @@ export default function PrepPage() {
       setResources(found);
       setSearchedRole(payload.role ?? cleanRole);
       if (applicationId) {
-        const saved = await client
-          ?.from("applications")
-          .update({ prep_resources: found })
-          .eq("id", applicationId);
-        if (saved?.error)
+        const saved = await fetch(`/api/applications/${applicationId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prep_resources: found }),
+        });
+        if (!saved.ok)
           setError(
             "Resources loaded, but could not be saved to this application.",
           );
@@ -147,48 +137,50 @@ export default function PrepPage() {
   }
 
   useEffect(() => {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
-    void client.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return;
-      const result = await client
-        .from("applications")
-        .select("id,company_name,job_role,status,prep_resources")
-        .eq("user_id", data.user.id)
-        .order("last_updated_at", { ascending: false })
-        .limit(50);
-      if (!result.data?.length) return;
-      const saved = result.data as SavedApplication[];
-      setApplications(saved);
-      const urlParams = new URLSearchParams(window.location.search);
-      const requestedAppId = urlParams.get("appId");
-      const requestedMode = urlParams.get("mode");
-      const focus =
-        (requestedAppId
-          ? saved.find((item) => item.id === requestedAppId)
-          : undefined) ??
-        saved.find((item) => item.status === "interview") ??
-        saved[0];
-      const nextMode: PrepStatus =
-        requestedMode === "rejected" || focus.status === "rejected"
-          ? "rejected"
-          : "interview";
-      setSelectedId(focus.id);
-      setRole(focus.job_role);
-      setCompany(focus.company_name);
-      setMode(nextMode);
-      if (isResourceList(focus.prep_resources)) {
-        setResources(focus.prep_resources);
-        setSearchedRole(focus.job_role);
-      } else {
-        void loadResources(
-          focus.job_role,
-          focus.company_name,
-          focus.id,
-          nextMode,
-        );
-      }
-    });
+    let active = true;
+    void fetch("/api/applications", { cache: "no-store" })
+      .then((res) =>
+        res.ok
+          ? (res.json() as Promise<{ applications?: SavedApplication[] }>)
+          : null,
+      )
+      .then((data) => {
+        if (!active || !data?.applications?.length) return;
+        const saved = data.applications;
+        setApplications(saved);
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedAppId = urlParams.get("appId");
+        const requestedMode = urlParams.get("mode");
+        const focus =
+          (requestedAppId
+            ? saved.find((item) => item.id === requestedAppId)
+            : undefined) ??
+          saved.find((item) => item.status === "interview") ??
+          saved[0];
+        const nextMode: PrepStatus =
+          requestedMode === "rejected" || focus.status === "rejected"
+            ? "rejected"
+            : "interview";
+        setSelectedId(focus.id);
+        setRole(focus.job_role);
+        setCompany(focus.company_name);
+        setMode(nextMode);
+        if (isResourceList(focus.prep_resources)) {
+          setResources(focus.prep_resources);
+          setSearchedRole(focus.job_role);
+        } else {
+          void loadResources(
+            focus.job_role,
+            focus.company_name,
+            focus.id,
+            nextMode,
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -277,7 +269,11 @@ export default function PrepPage() {
           <div className="card-kicker">
             <BriefcaseBusiness size={15} /> YOUR PERSONAL PREP LIST
           </div>
-          <div className="prep-mode-toggle" role="tablist" aria-label="Preparation mode">
+          <div
+            className="prep-mode-toggle"
+            role="tablist"
+            aria-label="Preparation mode"
+          >
             <button
               type="button"
               role="tab"

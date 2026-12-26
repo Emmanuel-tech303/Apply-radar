@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type MouseEvent, type SubmitEvent } from "react";
 import { Check, NotebookPen, Plus, X } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { QuickApplicationSchema } from "@/lib/validation";
 import { OPEN_QUICK_ADD_EVENT } from "./quick-add-trigger";
 
@@ -81,19 +80,6 @@ export function QuickAddModal() {
       input?.focus();
       return;
     }
-    const client = getSupabaseBrowserClient();
-    if (!client) {
-      setFeedback(
-        feedbackRef.current,
-        "Supabase is not connected. Add your project URL and public key, then reload.",
-      );
-      return;
-    }
-    const { data: auth } = await client.auth.getUser();
-    if (!auth.user) {
-      setFeedback(feedbackRef.current, "Sign in before adding an application.");
-      return;
-    }
 
     const submitButton = form.querySelector<HTMLButtonElement>("[type=submit]");
     if (submitButton) {
@@ -101,43 +87,39 @@ export function QuickAddModal() {
       submitButton.textContent = "Saving…";
     }
     setFeedback(feedbackRef.current, "Saving your application…");
-    const noteValue = validation.data.notes?.trim() ?? "";
-    const jobUrl = /^https?:\/\/\S+$/i.test(noteValue) ? noteValue : null;
-    const result = await client
-      .from("applications")
-      .insert({
-        user_id: auth.user.id,
-        company_name: validation.data.companyName,
-        job_role: validation.data.jobRole,
-        source: "manual",
-        status: "applied",
-        job_url: jobUrl,
-        user_notes: noteValue && !jobUrl ? noteValue : null,
-        last_updated_at: new Date().toISOString(),
-        prep_resources: [],
-      })
-      .select("id")
-      .single();
 
-    if (result.error) {
+    try {
+      const res = await fetch("/api/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validation.data),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(payload.error ?? "Could not save the application.");
+      }
+
+      form.reset();
       setFeedback(
         feedbackRef.current,
-        "Could not save the application. Confirm the application editing migration is applied in Supabase.",
+        "Application added. Your follow-up is set for 14 days from now.",
+        true,
       );
+      window.dispatchEvent(new Event("applyradar:application-added"));
+      window.setTimeout(() => dialogRef.current?.close(), 1400);
+    } catch (caught) {
+      setFeedback(
+        feedbackRef.current,
+        caught instanceof Error
+          ? caught.message
+          : "Could not save the application.",
+      );
+    } finally {
       if (submitButton) {
         submitButton.disabled = false;
         submitButton.textContent = "Add to radar";
       }
-      return;
     }
-    form.reset();
-    setFeedback(
-      feedbackRef.current,
-      "Application added. Your follow-up is set for 14 days from now.",
-      true,
-    );
-    window.dispatchEvent(new Event("applyradar:application-added"));
-    window.setTimeout(() => dialogRef.current?.close(), 1400);
   }
 
   function closeFromBackdrop(event: MouseEvent<HTMLDialogElement>) {

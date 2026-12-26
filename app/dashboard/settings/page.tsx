@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import {
   EmailForwardIcon,
   GmailBadgeIcon,
@@ -43,40 +42,45 @@ export default function SettingsPage() {
   const [verificationLink, setVerificationLink] = useState("");
 
   useEffect(() => {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
     let active = true;
-    let timer: number | undefined;
-    void client.auth.getSession().then(async ({ data }) => {
-      const user = data.session?.user;
-      if (!user) return;
-      setAccountEmail(user.email ?? "");
-      const loadProfile = async () => {
-        const [profile, linked] = await Promise.all([
-          client
-            .from("profiles")
-            .select(
-              "assigned_alias,forwarding_verification_code,forwarding_verification_link",
-            )
-            .eq("id", user.id)
-            .maybeSingle(),
-          client
-            .from("linked_emails")
-            .select("id,email_address,is_verified")
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false }),
-        ]);
+    const loadProfile = async () => {
+      try {
+        const res = await fetch("/api/settings", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          accountEmail?: string;
+          assigned_alias?: string;
+          forwarding_verification_code?: string | null;
+          forwarding_verification_link?: string | null;
+          linkedEmails?: LinkedEmail[];
+        };
         if (!active) return;
-        const nextAlias = profile.data?.assigned_alias ?? "";
-        const nextCode = profile.data?.forwarding_verification_code ?? "";
-        const nextLink = profile.data?.forwarding_verification_link ?? "";
-        if (nextAlias) setAlias((curr) => (curr === nextAlias ? curr : nextAlias));
-        if (nextCode)
-          setVerificationCode((curr) => (curr === nextCode ? curr : nextCode));
-        if (nextLink)
-          setVerificationLink((curr) => (curr === nextLink ? curr : nextLink));
-        if (linked.data) {
-          const nextLinked = linked.data as LinkedEmail[];
+        if (data.accountEmail) {
+          setAccountEmail((curr) =>
+            curr === data.accountEmail ? curr : data.accountEmail!,
+          );
+        }
+        if (data.assigned_alias) {
+          setAlias((curr) =>
+            curr === data.assigned_alias ? curr : data.assigned_alias!,
+          );
+        }
+        if (data.forwarding_verification_code) {
+          setVerificationCode((curr) =>
+            curr === data.forwarding_verification_code
+              ? curr
+              : data.forwarding_verification_code!,
+          );
+        }
+        if (data.forwarding_verification_link) {
+          setVerificationLink((curr) =>
+            curr === data.forwarding_verification_link
+              ? curr
+              : data.forwarding_verification_link!,
+          );
+        }
+        if (data.linkedEmails) {
+          const nextLinked = data.linkedEmails;
           setLinkedEmails((curr) =>
             curr.length === nextLinked.length &&
             curr.every(
@@ -89,17 +93,21 @@ export default function SettingsPage() {
               : nextLinked,
           );
         }
-      };
-      await loadProfile();
-      timer = window.setInterval(() => {
-        if (document.visibilityState === "visible") {
-          void loadProfile();
-        }
-      }, 5000);
-    });
+      } catch {
+        /* Ignore transient polling errors */
+      }
+    };
+
+    void loadProfile();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadProfile();
+      }
+    }, 5000);
+
     return () => {
       active = false;
-      if (timer) window.clearInterval(timer);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -117,44 +125,29 @@ export default function SettingsPage() {
   }
 
   async function toggleReminderEmail(connect: boolean, existingId?: string) {
-    const client = getSupabaseBrowserClient();
-    if (!client || !accountEmail) return;
+    if (!accountEmail) return;
     setBusy(true);
     setNotice("");
-    const { data } = await client.auth.getUser();
-    if (!data.user) {
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ connect, existingId }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        linkedEmails?: LinkedEmail[];
+      };
+      if (res.ok && payload.linkedEmails) {
+        setLinkedEmails(payload.linkedEmails);
+        setNotice(
+          connect
+            ? "Follow-up reminders enabled for your email."
+            : "Follow-up reminder emails paused.",
+        );
+      }
+    } finally {
       setBusy(false);
-      return;
     }
-    if (connect) {
-      const res = await client.from("linked_emails").upsert(
-        {
-          user_id: data.user.id,
-          email_address: accountEmail,
-          is_verified: true,
-        },
-        { onConflict: "user_id,email_address" },
-      );
-      if (!res.error) {
-        setNotice("Follow-up reminders enabled for your email.");
-        const linked = await client
-          .from("linked_emails")
-          .select("id,email_address,is_verified")
-          .eq("user_id", data.user.id);
-        if (linked.data) setLinkedEmails(linked.data as LinkedEmail[]);
-      }
-    } else if (existingId) {
-      const res = await client
-        .from("linked_emails")
-        .delete()
-        .eq("id", existingId)
-        .eq("user_id", data.user.id);
-      if (!res.error) {
-        setNotice("Follow-up reminder emails paused.");
-        setLinkedEmails((curr) => curr.filter((item) => item.id !== existingId));
-      }
-    }
-    setBusy(false);
   }
 
   const handleCloseProvider = useCallback(() => setProvider(null), []);
@@ -174,7 +167,6 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      {/* 1. Clear Written Quick-Connect Guide + Forwarding Address FIRST */}
       <div className="settings-grid">
         <section className="settings-card" id="forwarding">
           <div className="card-kicker">
@@ -293,7 +285,7 @@ export default function SettingsPage() {
                 <button
                   className="provider-close"
                   aria-label="Close instructions"
-                  onClick={() => setProvider(null)}
+                  onClick={handleCloseProvider}
                 >
                   <X size={16} />
                 </button>
@@ -389,7 +381,6 @@ export default function SettingsPage() {
           </ModalDialog>
         </section>
 
-        {/* 2. Optional Narrated Explainer Video — Opens as Modal Above Page */}
         <section className="settings-card settings-wide explainer-optin-card">
           <div className="explainer-optin-head">
             <div>
@@ -411,12 +402,8 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <EmailSetupModalPlayer
-          open={showVideo}
-          onClose={handleCloseVideo}
-        />
+        <EmailSetupModalPlayer open={showVideo} onClose={handleCloseVideo} />
 
-        {/* 3. Reminder Email Settings */}
         <section className="settings-card settings-wide">
           <div className="card-kicker">
             <Mail size={15} /> REMINDER EMAILS

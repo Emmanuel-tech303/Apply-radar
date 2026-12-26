@@ -1,12 +1,5 @@
 import * as webpush from "web-push";
-import { supabaseAdmin, supabaseAdminReady } from "@/lib/supabase-admin";
-
-type StoredSubscription = {
-  id: string;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-};
+import { databaseConfigured, prisma } from "@/lib/prisma";
 
 export interface PushPayload {
   title: string;
@@ -38,16 +31,23 @@ export async function sendPushToUser(
   userId: string,
   payload: PushPayload,
 ): Promise<{ sent: number; total: number }> {
-  if (!pushConfigured() || !supabaseAdminReady()) {
+  if (!pushConfigured() || !databaseConfigured()) {
     return { sent: 0, total: 0 };
   }
   ensureVapid();
 
-  let subscriptions: StoredSubscription[] = [];
+  let subscriptions: Array<{
+    id: string;
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+  }> = [];
   try {
-    subscriptions = await supabaseAdmin<StoredSubscription[]>(
-      `push_subscriptions?user_id=eq.${encodeURIComponent(userId)}&select=id,endpoint,p256dh,auth&limit=10`,
-    );
+    subscriptions = await prisma.pushSubscription.findMany({
+      where: { userId },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+      take: 10,
+    });
   } catch {
     return { sent: 0, total: 0 };
   }
@@ -79,10 +79,9 @@ export async function sendPushToUser(
             ? Number((err as { statusCode?: number }).statusCode)
             : 0;
         if (statusCode === 404 || statusCode === 410) {
-          await supabaseAdmin(`push_subscriptions?id=eq.${sub.id}`, {
-            method: "DELETE",
-            headers: { Prefer: "return=minimal" },
-          }).catch(() => {});
+          await prisma.pushSubscription
+            .delete({ where: { id: sub.id } })
+            .catch(() => {});
         }
       }
     }),

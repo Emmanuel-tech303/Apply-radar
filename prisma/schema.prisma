@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                               String             @id @default(uuid()) @db.Uuid
+  email                            String             @unique
+  passwordHash                     String             @map("password_hash")
+  fullName                         String?            @map("full_name")
+  phoneNumber                      String?            @map("phone_number")
+  assignedAlias                    String             @unique @map("assigned_alias")
+  forwardingVerificationCode       String?            @map("forwarding_verification_code")
+  forwardingVerificationLink       String?            @map("forwarding_verification_link")
+  forwardingVerificationReceivedAt DateTime?          @map("forwarding_verification_received_at") @db.Timestamptz
+  createdAt                        DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                        DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  linkedEmails                     LinkedEmail[]
+  applications                     Application[]
+  pushSubscriptions                PushSubscription[]
+
+  @@map("users")
+}
+
+model LinkedEmail {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  emailAddress String   @map("email_address")
+  isVerified   Boolean  @default(true) @map("is_verified")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, emailAddress])
+  @@map("linked_emails")
+}
+
+model Application {
+  id            String     @id @default(uuid()) @db.Uuid
+  userId        String     @map("user_id") @db.Uuid
+  companyName   String     @map("company_name")
+  jobRole       String     @map("job_role")
+  status        String     @default("applied")
+  source        String     @default("email")
+  lastUpdatedAt DateTime   @default(now()) @map("last_updated_at") @db.Timestamptz
+  rawSubject    String?    @map("raw_subject")
+  rawSender     String?    @map("raw_sender")
+  rawBody       String?    @map("raw_body")
+  jobUrl        String?    @map("job_url")
+  userNotes     String?    @map("user_notes")
+  prepResources Json       @default("[]") @map("prep_resources")
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  followups     Followup[]
+
+  @@index([userId, createdAt(sort: Desc)], map: "applications_user_created_idx")
+  @@map("applications")
+}
+
+model Followup {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @map("application_id") @db.Uuid
+  scheduledFor  DateTime    @map("scheduled_for") @db.Timestamptz
+  isSent        Boolean     @default(false) @map("is_sent")
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledFor, isSent], map: "followups_due_idx")
+  @@map("followups")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "push_subscriptions_user_idx")
+  @@map("push_subscriptions")
+}

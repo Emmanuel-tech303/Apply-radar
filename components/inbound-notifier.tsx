@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 type ToastNotice = {
   id: string;
@@ -30,7 +29,12 @@ function notifyBrowser(item: ToastNotice) {
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     tag: `apply-radar-email-${item.id}`,
-    data: { url: item.status === "interview" ? "/dashboard/prep" : "/dashboard/applications" },
+    data: {
+      url:
+        item.status === "interview"
+          ? "/dashboard/prep"
+          : "/dashboard/applications",
+    },
   };
 
   if ("serviceWorker" in navigator) {
@@ -58,12 +62,7 @@ export function InboundNotifier() {
   const seenIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
-
     let active = true;
-    let pollTimer: number | undefined;
-    let channel: ReturnType<typeof client.channel> | null = null;
 
     const announce = (row: {
       id: string;
@@ -90,103 +89,68 @@ export function InboundNotifier() {
       window.dispatchEvent(new Event("applyradar:application-added"));
     };
 
-    void client.auth.getUser().then(({ data }) => {
-      if (!active || !data.user) return;
-      const userId = data.user.id;
-
-      // 1. Live Supabase Realtime subscription
-      channel = client
-        .channel(`inbound-emails-${userId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "applications",
-            filter: `user_id=eq.${userId}`,
-          },
-          (payload) => {
-            const record = payload.new as {
-              id?: string;
-              company_name?: string;
-              job_role?: string;
-              status?: string;
-              source?: string;
-              last_updated_at?: string;
-            } | null;
-            if (record?.id && record.source === "email" && record.company_name) {
-              announce({
-                id: record.id,
-                company_name: record.company_name,
-                job_role: record.job_role ?? "Application",
-                status: record.status ?? "applied",
-                last_updated_at: record.last_updated_at,
-              });
-            }
-          },
-        )
-        .subscribe();
-
-      // 2. Gentle 25s fallback poll in case Realtime isn't enabled on the table
-      pollTimer = window.setInterval(() => {
-        void client
-          .from("applications")
-          .select("id,company_name,job_role,status,last_updated_at")
-          .eq("user_id", userId)
-          .eq("source", "email")
-          .gt("last_updated_at", lastSeenRef.current)
-          .order("last_updated_at", { ascending: false })
-          .limit(3)
-          .then(({ data: rows }) => {
-            if (!active || !rows?.length) return;
-            for (const row of rows) {
-              announce(row);
-            }
+    const poll = async (checkDue = false) => {
+      if (!active || document.visibilityState !== "visible") return;
+      try {
+        const query = new URLSearchParams({ since: lastSeenRef.current });
+        if (checkDue) query.set("checkDue", "1");
+        const res = await fetch(`/api/notifications/poll?${query.toString()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          inbound?: Array<{
+            id: string;
+            company_name: string;
+            job_role: string;
+            status: string;
+            last_updated_at: string;
+          }>;
+          dueFollowup?: {
+            id: string;
+            company_name: string;
+            job_role: string;
+          } | null;
+        };
+        if (!active) return;
+        for (const row of data.inbound ?? []) {
+          announce(row);
+        }
+        if (
+          checkDue &&
+          data.dueFollowup &&
+          !sessionStorage.getItem("applyradar:followup-nudged")
+        ) {
+          sessionStorage.setItem("applyradar:followup-nudged", "1");
+          setToast({
+            id: data.dueFollowup.id,
+            company: data.dueFollowup.company_name,
+            role: `${data.dueFollowup.job_role} — 14-day follow-up due`,
+            status: "followup",
           });
-      }, 25_000);
-
-      // 3. Check for due 14-day follow-ups once per session as an in-app safety net
-      if (!sessionStorage.getItem("applyradar:followup-nudged")) {
-        void client
-          .from("followups")
-          .select("id,scheduled_for,applications(company_name,job_role,status)")
-          .eq("is_sent", false)
-          .lte("scheduled_for", new Date().toISOString())
-          .limit(1)
-          .then(({ data: dueRows }) => {
-            if (!active || !dueRows?.length) return;
-            const first = dueRows[0] as unknown as {
-              id: string;
-              applications: { company_name: string; job_role: string; status: string } | null;
-            };
-            if (first.applications?.status === "applied") {
-              sessionStorage.setItem("applyradar:followup-nudged", "1");
-              setToast({
-                id: first.id,
-                company: first.applications.company_name,
-                role: `${first.applications.job_role} — 14-day follow-up due`,
-                status: "followup",
-              });
-            }
-          });
+        }
+      } catch {
+        /* Ignore transient polling errors */
       }
-    });
+    };
+
+    const shouldCheckDue = !sessionStorage.getItem("applyradar:followup-nudged");
+    void poll(shouldCheckDue);
+
+    const pollTimer = window.setInterval(() => {
+      void poll(false);
+    }, 20_000);
 
     return () => {
       active = false;
-      if (pollTimer) window.clearInterval(pollTimer);
-      if (channel) void client.removeChannel(channel);
+      window.clearInterval(pollTimer);
     };
   }, []);
 
   if (!toast) return null;
 
   return (
-    <aside
-      className="inbound-toast"
-      role="status"
-      aria-live="polite"
-    >
+    <aside className="inbound-toast" role="status" aria-live="polite">
       <span className="inbound-toast-icon">
         <Bell size={16} />
       </span>

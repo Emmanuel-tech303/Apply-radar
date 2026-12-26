@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import {
   Bell,
   BellRing,
@@ -16,7 +17,6 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { RadarLogoIcon } from "@/components/custom-icons";
 import { InboundNotifier } from "@/components/inbound-notifier";
 import { InstallAppButton } from "@/components/install-app-button";
@@ -27,13 +27,12 @@ import { QuickAddTrigger } from "./quick-add-trigger";
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { data: session, status } = useSession();
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [name, setName] = useState("Your account");
-  const [email, setEmail] = useState("");
   const [count, setCount] = useState(0);
-  const [authState, setAuthState] = useState<"checking" | "signed_in">("checking");
-  const [initials, setInitials] = useState("A");
-  const [notifState, setNotifState] = useState<"default" | "granted" | "denied" | "unsupported">("default");
+  const [notifState, setNotifState] = useState<
+    "default" | "granted" | "denied" | "unsupported"
+  >("default");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -48,21 +47,55 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/login");
+    }
+  }, [status, router]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let active = true;
+    const loadCount = async () => {
+      try {
+        const res = await fetch("/api/dashboard", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { totalCount?: number };
+        if (typeof data.totalCount === "number") setCount(data.totalCount);
+      } catch {
+        /* Ignore transient count fetch errors */
+      }
+    };
+    void loadCount();
+    const refresh = () => void loadCount();
+    window.addEventListener("applyradar:application-added", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("applyradar:application-added", refresh);
+    };
+  }, [status]);
+
   async function enableNotifications() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     const permission = await Notification.requestPermission();
     setNotifState(permission);
     if (permission !== "granted") return;
 
-    // Register background Web Push subscription if VAPID public key is configured
     const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-    if (!vapidKey || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    if (
+      !vapidKey ||
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window)
+    )
+      return;
     try {
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
         const padding = "=".repeat((4 - (vapidKey.length % 4)) % 4);
-        const base64 = (vapidKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+        const base64 = (vapidKey + padding)
+          .replace(/-/g, "+")
+          .replace(/_/g, "/");
         const raw = window.atob(base64);
         const appServerKey = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) appServerKey[i] = raw.charCodeAt(i);
@@ -71,15 +104,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           applicationServerKey: appServerKey,
         });
       }
-      const client = getSupabaseBrowserClient();
-      const { data: auth } = (await client?.auth.getSession()) ?? { data: { session: null } };
-      if (!auth.session) return;
       await fetch("/api/push/subscribe", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${auth.session.access_token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sub.toJSON()),
       });
     } catch {
@@ -87,55 +114,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
   }
 
-  useEffect(() => {
-    const client = getSupabaseBrowserClient();
-    if (!client) {
-      router.replace("/login");
-      return;
-    }
-    let active = true;
-    void client.auth.getUser().then(async ({ data }) => {
-      if (!active) return;
-      const user = data.user;
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
-      setAuthState("signed_in");
-      setEmail(user.email ?? "");
-      const fallbackName =
-        typeof user.user_metadata.full_name === "string"
-          ? user.user_metadata.full_name
-          : (user.email?.split("@")[0] ?? "Your account");
-      let fullName = fallbackName;
-      const [profile, applications] = await Promise.all([
-        client
-          .from("profiles")
-          .select("full_name")
-          .eq("id", user.id)
-          .maybeSingle(),
-        client
-          .from("applications")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", user.id),
-      ]);
-      if (!active) return;
-      if (profile.data?.full_name) fullName = profile.data.full_name;
-      setName(fullName);
-      setInitials(
-        fullName
-          .split(/\s+/)
-          .map((part) => part[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase() || "A",
-      );
-      setCount(applications.count ?? 0);
-    });
-    return () => {
-      active = false;
-    };
-  }, [router]);
+  const name =
+    session?.user?.name ||
+    session?.user?.email?.split("@")[0] ||
+    "Your account";
+  const email = session?.user?.email || "";
+  const initials =
+    name
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "A";
 
   const navLink = (
     href: string,
@@ -169,7 +159,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             ? "Interview Prep"
             : "Email & Setup";
 
-  if (authState === "checking") {
+  if (status !== "authenticated") {
     return (
       <main className="auth-gate-screen" aria-busy="true">
         <span className="brand-mark">
@@ -255,12 +245,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className="profile-logout"
               aria-label="Sign out of Apply Radar"
               title="Sign out"
-              onClick={async () => {
-                const client = getSupabaseBrowserClient();
-                if (client) await client.auth.signOut();
-                router.replace("/");
-                router.refresh();
-              }}
+              onClick={() => void signOut({ callbackUrl: "/" })}
             >
               <LogOut size={15} />
             </button>

@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
+import type { Prisma } from "@prisma/client";
+import { syncApplicationFollowup } from "@/lib/followups";
 import { parseJobEmail } from "@/lib/parser";
 import { findPrepResources } from "@/lib/prep-search";
+import { prisma } from "@/lib/prisma";
 import { sendPushToUser } from "@/lib/push";
-import { supabaseAdmin } from "@/lib/supabase-admin";
 
 type ProfileRow = { id: string; assigned_alias: string };
-type ApplicationRow = { id: string; job_role?: string };
 
 export interface InboundEmailInput {
   recipientAlias: string;
@@ -52,7 +53,9 @@ export function extractGoogleForwardingVerification(
     (match) => match[1].replace(/&amp;/g, "&"),
   );
   const allLinks = [...textLinks, ...htmlLinks];
-  const googleLink = allLinks.find((candidate) => Boolean(sanitizeGoogleVerificationLink(candidate)));
+  const googleLink = allLinks.find((candidate) =>
+    Boolean(sanitizeGoogleVerificationLink(candidate)),
+  );
   return {
     verificationCode,
     verificationLink: googleLink ?? allLinks[0],
@@ -83,10 +86,11 @@ export async function findProfileByAlias(
 ): Promise<ProfileRow | null> {
   const normalized = extractFirstEmailAddress(alias);
   if (!normalized) return null;
-  const profiles = await supabaseAdmin<ProfileRow[]>(
-    `profiles?assigned_alias=eq.${encodeURIComponent(normalized)}&select=id,assigned_alias&limit=1`,
-  );
-  return profiles[0] ?? null;
+  const user = await prisma.user.findFirst({
+    where: { assignedAlias: { equals: normalized, mode: "insensitive" } },
+    select: { id: true, assignedAlias: true },
+  });
+  return user ? { id: user.id, assigned_alias: user.assignedAlias } : null;
 }
 
 export async function findProfileByAliases(
@@ -107,7 +111,8 @@ export async function processInboundJobEmail(
   payload: InboundEmailInput,
   knownProfile?: ProfileRow,
 ) {
-  const profile = knownProfile ?? (await findProfileByAlias(payload.recipientAlias));
+  const profile =
+    knownProfile ?? (await findProfileByAlias(payload.recipientAlias));
   if (!profile) return null;
 
   const subject = payload.subject ?? "";
@@ -132,60 +137,64 @@ export async function processInboundJobEmail(
         )
       : [];
 
-  let existing = await supabaseAdmin<ApplicationRow[]>(
-    `applications?user_id=eq.${profile.id}&company_name=ilike.${encodeURIComponent(parsed.companyName)}&job_role=ilike.${encodeURIComponent(parsed.jobRole)}&select=id,job_role&limit=1`,
-  );
+  let existing = await prisma.application.findFirst({
+    where: {
+      userId: profile.id,
+      companyName: { equals: parsed.companyName, mode: "insensitive" },
+      jobRole: { equals: parsed.jobRole, mode: "insensitive" },
+    },
+    select: { id: true, jobRole: true },
+  });
 
   // Fallback deduplication: if a follow-up/interview/rejection email omits the
   // exact job title (or parses as "General application"), update the user's most
   // recent application at the same company instead of creating a duplicate row.
   if (
-    !existing[0] &&
+    !existing &&
     parsed.companyName !== "Unknown Company" &&
     (parsed.jobRole === "General application" || parsed.status !== "applied")
   ) {
-    existing = await supabaseAdmin<ApplicationRow[]>(
-      `applications?user_id=eq.${profile.id}&company_name=ilike.${encodeURIComponent(parsed.companyName)}&order=last_updated_at.desc&select=id,job_role&limit=1`,
-    );
-  }
-
-  const effectiveJobRole =
-    existing[0]?.job_role && parsed.jobRole === "General application"
-      ? existing[0].job_role
-      : parsed.jobRole;
-
-  const application = {
-    user_id: profile.id,
-    company_name: parsed.companyName,
-    job_role: effectiveJobRole,
-    source: "email",
-    status: parsed.status,
-    last_updated_at: new Date().toISOString(),
-    raw_subject: subject.slice(0, 998),
-    raw_sender: cleanSender,
-    raw_body: body,
-    prep_resources: resources,
-  };
-
-  let saved: ApplicationRow[];
-  if (existing[0]) {
-    saved = await supabaseAdmin<ApplicationRow[]>(
-      `applications?id=eq.${existing[0].id}&select=id`,
-      {
-        method: "PATCH",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify(application),
+    existing = await prisma.application.findFirst({
+      where: {
+        userId: profile.id,
+        companyName: { equals: parsed.companyName, mode: "insensitive" },
       },
-    );
-  } else {
-    saved = await supabaseAdmin<ApplicationRow[]>("applications?select=id", {
-      method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify(application),
+      orderBy: { lastUpdatedAt: "desc" },
+      select: { id: true, jobRole: true },
     });
   }
 
-  const applicationId = saved[0]?.id ?? existing[0]?.id;
+  const effectiveJobRole =
+    existing?.jobRole && parsed.jobRole === "General application"
+      ? existing.jobRole
+      : parsed.jobRole;
+
+  const data = {
+    userId: profile.id,
+    companyName: parsed.companyName,
+    jobRole: effectiveJobRole,
+    source: "email",
+    status: parsed.status,
+    lastUpdatedAt: new Date(),
+    rawSubject: subject.slice(0, 998),
+    rawSender: cleanSender,
+    rawBody: body,
+    prepResources: resources as unknown as Prisma.InputJsonValue,
+  };
+
+  const saved = existing
+    ? await prisma.application.update({
+        where: { id: existing.id },
+        data,
+        select: { id: true },
+      })
+    : await prisma.application.create({
+        data,
+        select: { id: true },
+      });
+
+  const applicationId = saved.id;
+  await syncApplicationFollowup(applicationId, parsed.status);
 
   // Send background PWA push alert so users know immediately without checking email
   const statusLabels: Record<string, string> = {
@@ -201,7 +210,7 @@ export async function processInboundJobEmail(
       parsed.status === "interview"
         ? "/dashboard/prep"
         : "/dashboard/applications",
-    tag: `inbound-${applicationId ?? Date.now()}`,
+    tag: `inbound-${applicationId}`,
   }).catch(() => {});
 
   return {
@@ -217,7 +226,8 @@ export async function processForwardingVerification(
   payload: ForwardingVerificationInput,
   knownProfile?: ProfileRow,
 ) {
-  const profile = knownProfile ?? (await findProfileByAlias(payload.recipientAlias));
+  const profile =
+    knownProfile ?? (await findProfileByAlias(payload.recipientAlias));
   if (!profile) return null;
 
   // Display the code/link to the signed-in user so they can finish Google's setup.
@@ -231,14 +241,13 @@ export async function processForwardingVerification(
       : null;
 
   if (verificationCode || safeVerificationLink) {
-    await supabaseAdmin(`profiles?id=eq.${profile.id}`, {
-      method: "PATCH",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({
-        forwarding_verification_code: verificationCode,
-        forwarding_verification_link: safeVerificationLink,
-        forwarding_verification_received_at: new Date().toISOString(),
-      }),
+    await prisma.user.update({
+      where: { id: profile.id },
+      data: {
+        forwardingVerificationCode: verificationCode,
+        forwardingVerificationLink: safeVerificationLink,
+        forwardingVerificationReceivedAt: new Date(),
+      },
     });
   }
 

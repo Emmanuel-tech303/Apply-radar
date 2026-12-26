@@ -9,7 +9,7 @@ import {
   processInboundJobEmail,
   verifySvixSignature,
 } from "@/lib/inbound";
-import { supabaseAdminReady } from "@/lib/supabase-admin";
+import { databaseConfigured } from "@/lib/prisma";
 
 const ResendWebhookEventSchema = z.object({
   type: z.string(),
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
-  if (!supabaseAdminReady()) {
+  if (!databaseConfigured()) {
     return NextResponse.json(
       { error: "Server database configuration is missing." },
       { status: 503 },
