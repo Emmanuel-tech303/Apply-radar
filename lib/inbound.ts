@@ -178,7 +178,8 @@ export async function processInboundJobEmail(
     lastUpdatedAt: new Date(),
     rawSubject: subject.slice(0, 998),
     rawSender: cleanSender,
-    rawBody: body,
+    // Full message bodies are not kept; this also clears one stored by an earlier version.
+    rawBody: null,
     prepResources: resources as unknown as Prisma.InputJsonValue,
   };
 

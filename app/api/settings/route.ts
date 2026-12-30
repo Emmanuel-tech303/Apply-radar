@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { sendVerificationEmail } from "@/lib/email-verification";
 import { databaseConfigured, prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const ReminderToggleSchema = z.object({
   connect: z.boolean(),
@@ -79,7 +81,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
+  if (parsed.data.connect && !checkRateLimit(`verify-mail:${userId}`, 3, 15 * 60_000).allowed) {
+    return NextResponse.json(
+      { error: "Too many confirmation emails. Please wait a few minutes." },
+      { status: 429 },
+    );
+  }
+
   try {
+    let verificationSent: boolean | undefined;
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { email: true },
@@ -89,20 +99,23 @@ export async function POST(request: Request) {
     }
 
     if (parsed.data.connect) {
-      await prisma.linkedEmail.upsert({
+      const address = await prisma.linkedEmail.upsert({
         where: {
           userId_emailAddress: {
             userId,
             emailAddress: user.email,
           },
         },
-        update: { isVerified: true },
+        update: {},
         create: {
           userId,
           emailAddress: user.email,
-          isVerified: true,
+          isVerified: false,
         },
       });
+      if (!address.isVerified) {
+        verificationSent = await sendVerificationEmail(userId, user.email);
+      }
     } else if (parsed.data.existingId) {
       await prisma.linkedEmail.deleteMany({
         where: { id: parsed.data.existingId, userId },
@@ -117,6 +130,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
+      verificationSent,
       linkedEmails: linked.map((item) => ({
         id: item.id,
         email_address: item.emailAddress,

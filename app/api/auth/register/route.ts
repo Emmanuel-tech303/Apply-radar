@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { sendVerificationEmail } from "@/lib/email-verification";
 import { databaseConfigured, prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { SignUpSchema } from "@/lib/validation";
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
         linkedEmails: {
           create: {
             emailAddress: cleanEmail,
-            isVerified: true,
+            isVerified: false,
           },
         },
       },
@@ -90,7 +91,13 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ ok: true, user }, { status: 201 });
+    // Reminders are only sent once the address owner confirms. A mail problem must not block sign-up.
+    const verificationSent = await sendVerificationEmail(userId, cleanEmail).catch((error) => {
+      console.error("Could not send the confirmation email", error);
+      return false;
+    });
+
+    return NextResponse.json({ ok: true, user, verificationSent }, { status: 201 });
   } catch (error) {
     console.error("Account registration failed", error);
     return NextResponse.json(

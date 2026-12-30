@@ -136,14 +136,22 @@ export default function SettingsPage() {
       });
       const payload = (await res.json().catch(() => ({}))) as {
         linkedEmails?: LinkedEmail[];
+        verificationSent?: boolean;
+        error?: string;
       };
       if (res.ok && payload.linkedEmails) {
         setLinkedEmails(payload.linkedEmails);
         setNotice(
-          connect
-            ? "Follow-up reminders enabled for your email."
-            : "Follow-up reminder emails paused.",
+          !connect
+            ? "Follow-up reminder emails paused."
+            : payload.verificationSent === true
+              ? "Check your inbox and confirm your address to start reminders."
+              : payload.verificationSent === false
+                ? "We couldn’t send the confirmation email. Please try again later."
+                : "Follow-up reminders enabled for your email.",
         );
+      } else if (payload.error) {
+        setNotice(payload.error);
       }
     } finally {
       setBusy(false);
@@ -424,11 +432,22 @@ export default function SettingsPage() {
               <div>
                 <strong>{accountEmail}</strong>
                 <span>
-                  {connectedReminder
-                    ? "Reminders enabled"
-                    : "Reminders currently paused"}
+                  {!connectedReminder
+                    ? "Reminders currently paused"
+                    : connectedReminder.is_verified
+                      ? "Reminders enabled"
+                      : "Waiting for you to confirm this address"}
                 </span>
               </div>
+              {connectedReminder && !connectedReminder.is_verified && (
+                <button
+                  className="primary-button"
+                  disabled={busy}
+                  onClick={() => void toggleReminderEmail(true)}
+                >
+                  Send link again
+                </button>
+              )}
               {connectedReminder ? (
                 <button
                   className="secondary-button"

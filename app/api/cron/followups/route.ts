@@ -1,65 +1,9 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import { buildFollowupReminderEmail } from "@/lib/email-templates";
+import { getAppOrigin } from "@/lib/email-verification";
 import { databaseConfigured, prisma } from "@/lib/prisma";
+import { mailConfigured, sendEmail } from "@/lib/mail";
 import { pushConfigured, sendPushToUser } from "@/lib/push";
-
-function smtpConfigured(): boolean {
-  return Boolean(process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
-}
-
-async function sendReminderEmail(
-  recipient: string,
-  subject: string,
-  text: string,
-): Promise<boolean> {
-  if (smtpConfigured()) {
-    try {
-      const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
-      const port = Number(process.env.SMTP_PORT || 465);
-      const transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465,
-        auth: {
-          user: process.env.SMTP_USER!.trim(),
-          pass: process.env.SMTP_PASS!.trim(),
-        },
-      });
-      const from =
-        process.env.SMTP_FROM?.trim() ||
-        `Apply Radar <${process.env.SMTP_USER!.trim()}>`;
-      await transporter.sendMail({ from, to: recipient, subject, text });
-      return true;
-    } catch (err) {
-      console.error("SMTP reminder send failed", err);
-    }
-  }
-
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const reminderFrom = process.env.REMINDER_FROM_EMAIL?.trim();
-  if (resendKey && reminderFrom) {
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: reminderFrom,
-          to: [recipient],
-          subject,
-          text,
-        }),
-      });
-      if (response.ok) return true;
-    } catch (err) {
-      console.error("Resend reminder send failed", err);
-    }
-  }
-
-  return false;
-}
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -71,10 +15,7 @@ export async function GET(request: Request) {
       { status: 503 },
     );
 
-  const hasAnyChannel =
-    pushConfigured() ||
-    smtpConfigured() ||
-    Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM_EMAIL);
+  const hasAnyChannel = pushConfigured() || mailConfigured();
 
   if (!hasAnyChannel) {
     return NextResponse.json(
@@ -133,9 +74,19 @@ export async function GET(request: Request) {
       let deliveredEmail = false;
       const recipient = user.linkedEmails[0]?.emailAddress;
       if (recipient) {
-        const subject = `A gentle nudge: ${companyName}`;
-        const text = `Hi${user.fullName ? ` ${user.fullName}` : ""},\n\nIt has been 14 days since you applied for ${jobRole} at ${companyName}. If you have not heard back, you may want to send a short follow-up.\n\nYou’ve got this,\nApply Radar`;
-        deliveredEmail = await sendReminderEmail(recipient, subject, text);
+        const origin = getAppOrigin() ?? "https://applied-radar.vercel.app";
+        const template = buildFollowupReminderEmail({
+          fullName: user.fullName,
+          companyName,
+          jobRole,
+          followupsUrl: `${origin}/dashboard/followups`,
+        });
+        deliveredEmail = await sendEmail(
+          recipient,
+          template.subject,
+          template.text,
+          template.html,
+        );
         if (deliveredEmail) emailSent += 1;
       }
 
